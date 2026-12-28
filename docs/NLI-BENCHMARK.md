@@ -25,6 +25,18 @@ The same 40-claim suite had identical Folio accept/reject results with the live 
 
 ## Reproduce
 
+### Quantity attribution regression
+
+Using the same DeBERTa inference scores for each pair, the updated guard raised correct accept/reject decisions from **125/144 to 130/144** and false accepts fell from **3 to 0**. The earlier 40 cases improved from 33 to 34, the 64 development cases improved from 55 to 58, and the separate 40-claim holdout improved from 37 to 38. The holdout had zero false accepts under both policies.
+
+The seedling error was reproduced with an incorrect count from a neighboring clause. The new rule rejected the count swap and kept the supported paraphrases. These are authored English fixtures. Zero false accepts on this set does not imply zero errors on new lessons.
+
+```sh
+node compare-nli.js Xenova/nli-deberta-v3-small nli-cases.json
+node compare-nli.js Xenova/nli-deberta-v3-small quantity-cases.json
+node compare-nli.js Xenova/nli-deberta-v3-small quantity-holdout.json
+```
+
 Run each command separately after installing dependencies. This uses the current deployment settings. The script reports all per-claim scores, three-way accuracy, accept/reject totals, model initialization plus first inference, and warm latency.
 
 ```sh
