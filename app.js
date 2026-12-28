@@ -104,7 +104,7 @@ let library = [],
   tab = "diagram",
   undo,
   timer,
-  aiEnabled = false, speechEnabled = false, accessRequired = false;
+  aiEnabled = false, speechEnabled = false;
 let narration, narrationUrl;
 try {
   library = JSON.parse(localStorage.getItem(key)) || [];
@@ -187,7 +187,7 @@ function diagram() {
   if (!guide.water)
     return `<div class="map"><strong>${esc(guide.title)}</strong><div class="branches">${labels}</div></div>`;
   return `<div class="scene">
-    <img src="assets/water.png" alt="Sun over a lake, clouds forming, rain over mountains and a river returning to the lake.">
+    <img src="assets/water-atlas.webp" alt="Sun over a lake, clouds forming, rain over mountains and a river returning to the lake.">
     <svg viewBox="0 0 800 400" aria-hidden="true">
     <defs><marker id="tip" markerWidth="5" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0 0 4 3 0 6" fill="none" stroke="white" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"/></marker></defs>
     <g fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-dasharray="8 10" marker-end="url(#tip)">
@@ -220,11 +220,12 @@ function renderView() {
 function detail() {
   const idea = guide.ideas[index];
   $("#details").innerHTML = `<div class="detailtop" ${tint(index)}>
-    ${badge(index)}<h3>${esc(idea.name)}</h3>${idea.edited ? "<small>Edited</small>" : idea.verification === "nli" ? "<small>NLI checked</small>" : idea.verification === "extractive" ? "<small>From source</small>" : ""}
+    ${badge(index)}<h3>${esc(idea.name)}</h3>${idea.edited ? "<small>Edited</small>" : idea.verification === "nli" ? '<small class="checked" title="The model found support in the linked lesson passage.">Source checked</small>' : idea.verification === "extractive" ? '<small class="checked">Original wording</small>' : ""}
     <div class="actions">${undo ? `<button data-do="undo" title="Undo edit" aria-label="Undo edit">${icon("undo")}</button>` : ""}
     ${"speechSynthesis" in window || speechEnabled ? '<button data-do="listen">Listen</button>' : ""}
-    <button data-do="edit">${icon("pen")}Edit</button></div></div>
+    <button data-do="edit">${icon("pen")}Edit note</button></div></div>
     <p>${esc(idea.note)}</p>
+    <button class="source-jump" data-do="evidence">${icon("link")} Show source passage</button>
     ${
       guide.ideas.length > 1
         ? `<div class="stepper"><button data-do="prev" aria-label="Previous idea">${icon("prev")}</button>
@@ -284,7 +285,7 @@ function compose(editing) {
     ${titleField(editing ? guide.title : "")}
     <label>Lesson text<textarea name="lesson" required maxlength="24000" rows="9" placeholder="Paste your lesson here…">${editing ? esc(guide.source) : ""}</textarea></label>
     <div class="fileline"><label class="file">Import .txt<input type="file" accept=".txt,.md,text/plain"></label><span id="count"></span></div>
-    ${aiEnabled ? `<label class="ai"><input type="checkbox" name="ai" checked> Generate with AI and check against the lesson</label><small>AI mode sends the lesson to the configured generation provider.</small>${accessRequired ? `<label>AI access code<input name="access" type="password" autocomplete="off" value="${esc(sessionStorage.getItem("folio.access") || "")}"></label>` : ""}` : location.hostname === "folio-study-guide.onrender.com" ? '<small>For hosted AI and audio, <a href="https://folio-study-guide-ai.onrender.com">open Folio AI</a>.</small>' : ""}
+    ${aiEnabled ? `<label class="ai"><input type="checkbox" name="ai" checked><span><strong>AI guide</strong><small>Sends the lesson to Gemini and checks each note against its source.</small></span></label>` : location.hostname === "folio-study-guide.onrender.com" ? '<small>For hosted AI and audio, <a href="https://folio-study-guide-ai.onrender.com">open Folio AI</a>.</small>' : ""}
     ${
       editing
         ? "<small>Regenerating creates a new guide. The previous version stays in My guides.</small>"
@@ -292,7 +293,7 @@ function compose(editing) {
     }
   `,
     "Generate guide",
-    async ({ title, lesson, ai, access }, form) => {
+    async ({ title, lesson, ai }, form) => {
       let g = createGuide(title, lesson);
       if (ai) {
         const submit = form.querySelector("[type=submit]");
@@ -301,16 +302,17 @@ function compose(editing) {
         try {
           const res = await fetch("/api/guide", {
             method: "POST",
-            headers: { "Content-Type": "application/json", "X-Folio-Access": access || "" },
+            headers: { "Content-Type": "application/json"
+ },
             body: JSON.stringify({ text: lesson }),
             signal: AbortSignal.timeout(115000),
           });
-          if (res.status === 401) throw Error("Enter the Folio AI access code and try again.");
-          if (res.status === 429) throw Error("Folio AI is busy. Try again in a moment.");
+
+          if (res.status === 429) throw Error((await res.json()).error || "Folio AI is busy. Try again in a moment.");
           if (!res.ok) throw Error("AI generation failed. Retry, or turn off AI to generate locally.");
           const { items } = await res.json();
           g = { title: g.title, source: lesson, ideas: items, ai: true };
-          if (access) sessionStorage.setItem("folio.access", access);
+
         } catch (error) {
           if (!form.isConnected || !modal.open) return;
           submit.disabled = false;
@@ -440,27 +442,25 @@ function listen() {
   const idea = guide.ideas[index];
   const text = idea.name + ". " + idea.note;
   if (!speechEnabled || text.length > 800) return speakLocally(text);
-  dialog("Listen to this idea", `<p>Generate audio through the configured speech provider.</p>
-    ${accessRequired ? `<label>AI access code<input name="access" type="password" required autocomplete="off" value="${esc(sessionStorage.getItem("folio.access") || "")}"></label>` : ""}`, "Generate audio", async ({access}, form) => {
+  dialog("Listen to this idea", `<blockquote>${esc(idea.note)}</blockquote>`, "Generate audio", async (_, form) => {
     const button = form.querySelector('[type="submit"]');
     button.disabled = true;
+    button.textContent = "Generating audio…";
     try {
       const response = await fetch("/api/speech", {
-        method: "POST", headers: { "Content-Type": "application/json", "X-Folio-Access": access || "" },
+        method: "POST", headers: { "Content-Type": "application/json"
+ },
         body: JSON.stringify({ text }), signal: AbortSignal.timeout(25000),
       });
-      if (response.status === 401) {
-        form.querySelector(".error").textContent = "Enter the Folio AI access code and try again.";
-        button.disabled = false;
-        return;
-      }
+
       if (!response.ok) throw new Error();
       const blob = await response.blob();
       if (!form.isConnected || !modal.open) return;
-      if (access) sessionStorage.setItem("folio.access", access);
+
       narrationUrl = URL.createObjectURL(blob);
       narration = new Audio(narrationUrl);
       narration.controls = true;
+      narration.setAttribute("aria-label", "Study note narration");
       button.replaceWith(narration);
     } catch {
       if (!form.isConnected || !modal.open) return;
@@ -472,6 +472,11 @@ function listen() {
 }
 const actions = {
   listen,
+  evidence: () => {
+    const passage = $("#source").querySelector('[aria-pressed="true"]');
+    passage?.scrollIntoView({ block: "nearest" });
+    passage?.focus({ preventScroll: true });
+  },
   new: () => compose(false),
   source: () => compose(true),
   edit: editIdea,
@@ -557,10 +562,11 @@ if (location.protocol.startsWith("http"))
     .then((config) => {
       aiEnabled = config.enabled;
       speechEnabled = config.speech;
-      accessRequired = config.accessRequired;
+
       detail();
       if (modal.open && config.enabled) toast("AI mode is ready. Reopen this form to use it.");
     })
     .catch(() => {});
 save();
 render();
+

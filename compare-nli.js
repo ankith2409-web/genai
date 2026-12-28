@@ -1,6 +1,6 @@
 const { performance } = require("node:perf_hooks");
-const { infer, accepts } = require("./nli");
-const lessons = require("./nli-cases.json");
+const { infer, accepts, acceptsLegacy } = require("./nli");
+const lessons = process.argv[3] ? require(require("node:path").resolve(process.argv[3])) : require("./nli-cases.json");
 
 async function run(model) {
   const start = performance.now();
@@ -16,7 +16,8 @@ async function run(model) {
       const predicted = Object.keys(scores).reduce((best, label) => scores[label] > scores[best] ? label : best);
       const rawAccepts = scores.entailment >= 0.8 && scores.contradiction <= 0.1;
       const accepted = accepts(scores, source, claim);
-      results.push({ lesson, claim, expected, predicted, accepted, rawAccepts, scores });
+      const previous = acceptsLegacy(scores, source, claim);
+      results.push({ lesson, claim, expected, predicted, accepted, previous, rawAccepts, scores });
     }
   }
   times.sort((a,b) => a-b);
@@ -30,7 +31,8 @@ async function run(model) {
   return {
     model, examples: results.length, loadAndFirstInferenceMs, medianMs: percentile(0.5), p95Ms: percentile(0.95),
     labelCorrect: results.filter(x=>x.predicted===x.expected).length,
-    modelThreshold: counts("rawAccepts"), folioPolicy: counts("accepted"), results,
+    modelThreshold: counts("rawAccepts"), previousPolicy: counts("previous"),
+    folioPolicy: counts("accepted"), results,
   };
 }
 

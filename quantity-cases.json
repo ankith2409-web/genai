@@ -1,0 +1,354 @@
+[
+  {
+    "lesson": "Seedling groups",
+    "source": "All twelve seedlings received the same amount of water. Eight were placed by a window and the other four were placed in shade.",
+    "claims": [
+      [
+        "entailment",
+        "Four seedlings were placed in shade."
+      ],
+      [
+        "entailment",
+        "Eight seedlings were placed near the window."
+      ],
+      [
+        "contradiction",
+        "Eight seedlings were placed in shade."
+      ],
+      [
+        "contradiction",
+        "Four seedlings were placed near the window."
+      ]
+    ]
+  },
+  {
+    "lesson": "Enzyme tubes",
+    "source": "Tube A contained 12 mg of enzyme and tube B contained 8 mg of enzyme.",
+    "claims": [
+      [
+        "entailment",
+        "Tube B contained 8 mg of enzyme."
+      ],
+      [
+        "entailment",
+        "Tube A held 12 mg of enzyme."
+      ],
+      [
+        "contradiction",
+        "Tube B contained 12 mg of enzyme."
+      ],
+      [
+        "contradiction",
+        "Tube A contained 8 mg of enzyme."
+      ]
+    ]
+  },
+  {
+    "lesson": "Classroom census",
+    "source": "The morning class had 24 students, while the evening class had 18 students.",
+    "claims": [
+      [
+        "entailment",
+        "The evening class had 18 students."
+      ],
+      [
+        "entailment",
+        "The morning class included 24 students."
+      ],
+      [
+        "contradiction",
+        "The morning class had 18 students."
+      ],
+      [
+        "contradiction",
+        "The evening class had 24 students."
+      ]
+    ]
+  },
+  {
+    "lesson": "Gallery hours",
+    "source": "The east gallery closes at 5 pm. The west gallery closes at 7 pm.",
+    "claims": [
+      [
+        "entailment",
+        "The east gallery closes at 5 pm."
+      ],
+      [
+        "entailment",
+        "The west gallery stays open until 7 pm."
+      ],
+      [
+        "contradiction",
+        "The east gallery closes at 7 pm."
+      ],
+      [
+        "contradiction",
+        "The west gallery closes at 5 pm."
+      ]
+    ]
+  },
+  {
+    "lesson": "Battery experiments",
+    "source": "The copper cell delivered 2 volts, while the zinc cell delivered 3 volts.",
+    "claims": [
+      [
+        "entailment",
+        "The zinc cell produced 3 volts."
+      ],
+      [
+        "entailment",
+        "The copper cell delivered 2 volts."
+      ],
+      [
+        "contradiction",
+        "The copper cell delivered 3 volts."
+      ],
+      [
+        "contradiction",
+        "The zinc cell delivered 2 volts."
+      ]
+    ]
+  },
+  {
+    "lesson": "Reading outcomes",
+    "source": "The fiction group read eight books and the history group read six books.",
+    "claims": [
+      [
+        "entailment",
+        "The history group read six books."
+      ],
+      [
+        "entailment",
+        "The fiction group finished eight books."
+      ],
+      [
+        "contradiction",
+        "The history group read eight books."
+      ],
+      [
+        "contradiction",
+        "The fiction group read six books."
+      ]
+    ]
+  },
+  {
+    "lesson": "Bird counts",
+    "source": "The shore team observed 13 plovers. The inland team observed 9 warblers.",
+    "claims": [
+      [
+        "entailment",
+        "The shore team observed 13 plovers."
+      ],
+      [
+        "entailment",
+        "The inland team counted 9 warblers."
+      ],
+      [
+        "contradiction",
+        "The shore team observed 9 plovers."
+      ],
+      [
+        "contradiction",
+        "The inland team observed 13 warblers."
+      ]
+    ]
+  },
+  {
+    "lesson": "Building dates",
+    "source": "The observatory opened in 1962 and the planetarium opened in 1984.",
+    "claims": [
+      [
+        "entailment",
+        "The planetarium opened in 1984."
+      ],
+      [
+        "entailment",
+        "The observatory first opened in 1962."
+      ],
+      [
+        "contradiction",
+        "The planetarium opened in 1962."
+      ],
+      [
+        "contradiction",
+        "The observatory opened in 1984."
+      ]
+    ]
+  },
+  {
+    "lesson": "Water lab",
+    "source": "The freshwater tank was held at 20 °C and the seawater tank was held at 26 °C.",
+    "claims": [
+      [
+        "entailment",
+        "The seawater tank was held at 26 °C."
+      ],
+      [
+        "entailment",
+        "The freshwater tank remained at 20 °C."
+      ],
+      [
+        "contradiction",
+        "The seawater tank was held at 20 °C."
+      ],
+      [
+        "contradiction",
+        "The freshwater tank was held at 26 °C."
+      ]
+    ]
+  },
+  {
+    "lesson": "Assembly plants",
+    "source": "The north plant built 420 bicycles. The south plant built 360 bicycles.",
+    "claims": [
+      [
+        "entailment",
+        "The north plant built 420 bicycles."
+      ],
+      [
+        "entailment",
+        "The south plant made 360 bicycles."
+      ],
+      [
+        "contradiction",
+        "The north plant built 360 bicycles."
+      ],
+      [
+        "contradiction",
+        "The south plant built 420 bicycles."
+      ]
+    ]
+  },
+  {
+    "lesson": "Solar panels",
+    "source": "The roof panel produced 28 kWh and the ground panel produced 19 kWh.",
+    "claims": [
+      [
+        "entailment",
+        "The ground panel generated 19 kWh."
+      ],
+      [
+        "entailment",
+        "The roof panel produced 28 kWh."
+      ],
+      [
+        "contradiction",
+        "The ground panel produced 28 kWh."
+      ],
+      [
+        "contradiction",
+        "The roof panel produced 19 kWh."
+      ]
+    ]
+  },
+  {
+    "lesson": "Hiking paths",
+    "source": "The River Loop is 4 km long. The Summit Trail is 7 km long.",
+    "claims": [
+      [
+        "entailment",
+        "The Summit Trail is 7 kilometers long."
+      ],
+      [
+        "entailment",
+        "The River Loop runs for 4 km."
+      ],
+      [
+        "contradiction",
+        "The River Loop is 7 km long."
+      ],
+      [
+        "contradiction",
+        "The Summit Trail is 4 km long."
+      ]
+    ]
+  },
+  {
+    "lesson": "Retail survey",
+    "source": "In the survey 45% preferred teal, whereas 32% preferred orange.",
+    "claims": [
+      [
+        "entailment",
+        "Orange was preferred by 32%."
+      ],
+      [
+        "entailment",
+        "In the survey 45% preferred teal."
+      ],
+      [
+        "contradiction",
+        "In the survey 32% preferred teal."
+      ],
+      [
+        "contradiction",
+        "45% preferred orange."
+      ]
+    ]
+  },
+  {
+    "lesson": "School clubs",
+    "source": "The choir has sixteen members. The chess club has eleven members.",
+    "claims": [
+      [
+        "entailment",
+        "The choir has sixteen members."
+      ],
+      [
+        "entailment",
+        "The chess club has eleven members."
+      ],
+      [
+        "contradiction",
+        "The choir has eleven members."
+      ],
+      [
+        "contradiction",
+        "The chess club has sixteen members."
+      ]
+    ]
+  },
+  {
+    "lesson": "Town council",
+    "source": "The council approved the library grant. It did not approve the stadium grant.",
+    "claims": [
+      [
+        "entailment",
+        "The library grant was approved."
+      ],
+      [
+        "entailment",
+        "The stadium grant was not approved."
+      ],
+      [
+        "contradiction",
+        "The council approved the stadium grant."
+      ],
+      [
+        "contradiction",
+        "The council rejected both grants."
+      ]
+    ]
+  },
+  {
+    "lesson": "Clock readings",
+    "source": "The clock stopped at noon. A technician wound it again in the afternoon.",
+    "claims": [
+      [
+        "entailment",
+        "The clock stopped at midday."
+      ],
+      [
+        "entailment",
+        "The clock was wound in the afternoon."
+      ],
+      [
+        "contradiction",
+        "The clock was wound before noon."
+      ],
+      [
+        "contradiction",
+        "The clock stopped in the evening."
+      ]
+    ]
+  }
+]

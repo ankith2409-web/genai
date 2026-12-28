@@ -2,26 +2,32 @@ const http = require("node:http");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { Readable } = require("node:stream");
-const { timingSafeEqual } = require("node:crypto");
 const ai = require("./ai");
 const speech = require("./speech");
 
 const port = Number(process.env.PORT || 4173);
 const publicHost = process.env.RENDER_EXTERNAL_HOSTNAME;
-const accessCode = process.env.FOLIO_ACCESS_CODE;
-const enabled = !publicHost || Boolean(accessCode);
-const types = { html:"text/html", css:"text/css", js:"text/javascript", woff2:"font/woff2", svg:"image/svg+xml", png:"image/png" };
+const types = { html:"text/html", css:"text/css", js:"text/javascript", woff2:"font/woff2", svg:"image/svg+xml", png:"image/png", webp:"image/webp" };
 const files = new Set([
   "/index.html", "/style.css", "/app.js", "/engine.js", "/assets/folio.svg",
-  "/assets/water.png", "/assets/lora.woff2", "/assets/dm-sans.woff2",
+  "/assets/water-atlas.webp", "/assets/lora.woff2", "/assets/dm-sans.woff2",
 ]);
 let busy = false;
-
-function authorized(req) {
-  if (!accessCode) return !publicHost;
-  const supplied = Buffer.from(req.headers["x-folio-access"] || "");
-  const expected = Buffer.from(accessCode);
-  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+const budgets = {
+  "/api/guide": { limit: 120, count: 0, until: 0 },
+  "/api/speech": { limit: 240, count: 0, until: 0 },
+};
+function claimRequest(route) {
+  if (!publicHost) return true;
+  const budget = budgets[route];
+  const now = Date.now();
+  if (now >= budget.until) {
+    budget.count = 0;
+    budget.until = now + 24 * 60 * 60 * 1000;
+  }
+  if (budget.count >= budget.limit) return false;
+  budget.count++;
+  return true;
 }
 
 http.createServer(async (req, res) => {
@@ -35,12 +41,11 @@ http.createServer(async (req, res) => {
   if (!["localhost:" + port, "127.0.0.1:" + port, publicHost].filter(Boolean).includes(host)) return send(403, {});
   try {
     if (route === "/api/config") return send(200, {
-      enabled: enabled && ai.enabled, speech: enabled && speech.enabled, accessRequired: Boolean(accessCode),
-      nliModel: enabled && ai.enabled ? ai.nliModel : null,
+      enabled: ai.enabled, speech: speech.enabled,
+      nliModel: ai.enabled ? ai.nliModel : null,
     });
     if (route === "/api/guide" || route === "/api/speech") {
       if (req.method !== "POST" || req.headers.origin !== origin || req.headers["content-type"] !== "application/json") return send(403, {});
-      if (!enabled || !authorized(req)) return send(401, { error:"A valid access code is required." });
       const isGuide = route === "/api/guide";
       if (!(isGuide ? ai.enabled : speech.enabled)) return send(503, {});
       if (busy) return send(429, { error:"Try again in a moment." });
@@ -56,6 +61,7 @@ http.createServer(async (req, res) => {
         try { ({text} = JSON.parse(body)); }
         catch { return send(400, {}); }
         if (typeof text !== "string" || !text.trim() || text.length > (isGuide ? 24000 : 800)) return send(400, {});
+        if (!claimRequest(route)) return send(429, { error:"The hosted daily limit has been reached. Local mode is available." });
         if (isGuide) return send(200, { items: await ai.generate(text) });
         const audio = await speech.speak(text);
         if (!audio.ok || !audio.body) {

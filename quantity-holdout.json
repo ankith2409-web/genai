@@ -1,0 +1,222 @@
+[
+  {
+    "lesson": "Art supplies",
+    "source": "The charcoal kit costs 12 dollars. The watercolor kit costs 19 dollars.",
+    "claims": [
+      [
+        "entailment",
+        "The watercolor kit costs 19 dollars."
+      ],
+      [
+        "entailment",
+        "The charcoal kit is priced at 12 dollars."
+      ],
+      [
+        "contradiction",
+        "The charcoal kit costs 19 dollars."
+      ],
+      [
+        "neutral",
+        "Both kits were imported."
+      ]
+    ]
+  },
+  {
+    "lesson": "Trail repair",
+    "source": "The creek path reopened in 2014, and the ridge path reopened in 2019.",
+    "claims": [
+      [
+        "entailment",
+        "The ridge path reopened in 2019."
+      ],
+      [
+        "entailment",
+        "The creek path was reopened in 2014."
+      ],
+      [
+        "contradiction",
+        "The ridge path reopened in 2014."
+      ],
+      [
+        "neutral",
+        "The ridge path took two years to repair."
+      ]
+    ]
+  },
+  {
+    "lesson": "Orchard",
+    "source": "The east orchard yielded 24 crates of pears while the west orchard yielded 18 crates of pears.",
+    "claims": [
+      [
+        "entailment",
+        "The east orchard yielded 24 crates of pears."
+      ],
+      [
+        "entailment",
+        "The west orchard produced 18 crates of pears."
+      ],
+      [
+        "contradiction",
+        "The east orchard yielded 18 crates of pears."
+      ],
+      [
+        "neutral",
+        "The east orchard grows apples too."
+      ]
+    ]
+  },
+  {
+    "lesson": "Transit",
+    "source": "The green route has eleven stops and the blue route has fifteen stops.",
+    "claims": [
+      [
+        "entailment",
+        "Eleven stops are on the green route."
+      ],
+      [
+        "entailment",
+        "The blue route has fifteen stops."
+      ],
+      [
+        "contradiction",
+        "The green route has fifteen stops."
+      ],
+      [
+        "neutral",
+        "The blue route runs on weekends."
+      ]
+    ]
+  },
+  {
+    "lesson": "Bench samples",
+    "source": "Sample A lost 9 mg during heating; sample B lost 6 mg.",
+    "claims": [
+      [
+        "entailment",
+        "Sample B lost 6 mg."
+      ],
+      [
+        "entailment",
+        "Sample A lost 9 mg when heated."
+      ],
+      [
+        "contradiction",
+        "Sample B lost 9 mg."
+      ],
+      [
+        "neutral",
+        "Sample A was stored overnight."
+      ]
+    ]
+  },
+  {
+    "lesson": "Archive hours",
+    "source": "The reading room opens at 8 am. The exhibit hall opens at 10 am.",
+    "claims": [
+      [
+        "entailment",
+        "The exhibit hall opens at 10 am."
+      ],
+      [
+        "entailment",
+        "The reading room opens at 8 am."
+      ],
+      [
+        "contradiction",
+        "The reading room opens at 10 am."
+      ],
+      [
+        "neutral",
+        "Admission is free before 10 am."
+      ]
+    ]
+  },
+  {
+    "lesson": "Space exhibit",
+    "source": "The red display lasts 15 minutes; the blue display lasts 10 minutes.",
+    "claims": [
+      [
+        "entailment",
+        "The red display lasts 15 minutes."
+      ],
+      [
+        "entailment",
+        "The blue display runs for 10 minutes."
+      ],
+      [
+        "contradiction",
+        "The blue display lasts 15 minutes."
+      ],
+      [
+        "neutral",
+        "The red display has moving seats."
+      ]
+    ]
+  },
+  {
+    "lesson": "Riding lesson",
+    "source": "The first group rode seven laps while the second group rode four laps.",
+    "claims": [
+      [
+        "entailment",
+        "The second group rode four laps."
+      ],
+      [
+        "entailment",
+        "The first group completed seven laps."
+      ],
+      [
+        "contradiction",
+        "The second group rode seven laps."
+      ],
+      [
+        "neutral",
+        "The riders wore red helmets."
+      ]
+    ]
+  },
+  {
+    "lesson": "Coastal survey",
+    "source": "The western station measured 22 millimeters of rain and the eastern station measured 13 millimeters.",
+    "claims": [
+      [
+        "entailment",
+        "The eastern station measured 13 mm."
+      ],
+      [
+        "entailment",
+        "The western station recorded 22 millimeters."
+      ],
+      [
+        "contradiction",
+        "The western station measured 13 millimeters."
+      ],
+      [
+        "neutral",
+        "The eastern station is beside a river."
+      ]
+    ]
+  },
+  {
+    "lesson": "Outdoor air",
+    "source": "The rooftop probe read 16 °C. The street probe read 20 °C.",
+    "claims": [
+      [
+        "entailment",
+        "The rooftop probe read 16 °C."
+      ],
+      [
+        "entailment",
+        "The street probe showed 20 °C."
+      ],
+      [
+        "contradiction",
+        "The rooftop probe read 20 °C."
+      ],
+      [
+        "neutral",
+        "The street is shaded."
+      ]
+    ]
+  }
+]

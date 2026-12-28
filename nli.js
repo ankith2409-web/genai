@@ -1,3 +1,4 @@
+const { matchesQuantities } = require("./quantities");
 const models = new Map();
 const defaultModel = process.env.NLI_MODEL || "Xenova/nli-deberta-v3-small";
 
@@ -37,7 +38,7 @@ async function infer(premise, hypothesis, modelId = defaultModel) {
   if (!Object.hasOwn(probabilities, "entailment")) throw new Error("Unknown NLI label mapping");
   return probabilities;
 }
-function accepts(scores, premise, hypothesis) {
+function acceptsLegacy(scores, premise, hypothesis) {
   const quantities = (text) => Array.from(
     text.matchAll(/\d+(?:[.,]\d+)*(?:\s?°[CF]|%|\s(?:kg|km|cm|mm|mg|mph)\b)?/g),
     (match) => match[0].replace(/\s/g, ""),
@@ -46,4 +47,8 @@ function accepts(scores, premise, hypothesis) {
   return scores.entailment >= 0.8 && scores.contradiction <= 0.1 &&
     quantities(hypothesis).every((value) => sourceQuantities.has(value));
 }
-module.exports = { infer, accepts, modelId: defaultModel };
+function accepts(scores, premise, hypothesis) {
+  return scores.entailment >= 0.8 && scores.contradiction <= 0.1 &&
+    matchesQuantities(premise, hypothesis);
+}
+module.exports = { infer, accepts, acceptsLegacy, modelId: defaultModel };
