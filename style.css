@@ -134,7 +134,7 @@ input, textarea { margin-top: 5px; display: block; width: 100%; background: whit
 textarea { resize: vertical; line-height: 1.5; }
 .formactions { justify-content: flex-end; gap: 8px; }
 .error { color: #9b283b; font-size: 14px; }
-.error:empty { display: none; }
+.error:empty, #generation-mode:empty { display: none; }
 .fileline { color: var(--muted); font-size: 12px; margin-top: -6px; }
 .file { color: var(--purple); cursor: pointer; }
 .file input { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; }

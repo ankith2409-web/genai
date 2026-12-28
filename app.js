@@ -278,6 +278,12 @@ function dialog(title, body, submit, handler) {
 }
 const titleField = (t) =>
   `<label>Lesson title<input name="title" maxlength="100" placeholder="Optional" value="${esc(t)}"></label>`;
+function generationMode() {
+  if (aiEnabled) return '<label class="ai"><input type="checkbox" name="ai" checked><span><strong>AI guide</strong><small>Sends the lesson to Gemini and checks each note against its source.</small></span></label>';
+  if (location.hostname === "folio-study-guide.onrender.com")
+    return '<small>For hosted AI and audio, <a href="https://folio-study-guide-ai.onrender.com">open Folio AI</a>.</small>';
+  return "";
+}
 function compose(editing) {
   dialog(
     editing ? "Edit original lesson" : "New lesson",
@@ -285,7 +291,7 @@ function compose(editing) {
     ${titleField(editing ? guide.title : "")}
     <label>Lesson text<textarea name="lesson" required maxlength="24000" rows="9" placeholder="Paste your lesson here…">${editing ? esc(guide.source) : ""}</textarea></label>
     <div class="fileline"><label class="file">Import .txt<input type="file" accept=".txt,.md,text/plain"></label><span id="count"></span></div>
-    ${aiEnabled ? `<label class="ai"><input type="checkbox" name="ai" checked><span><strong>AI guide</strong><small>Sends the lesson to Gemini and checks each note against its source.</small></span></label>` : location.hostname === "folio-study-guide.onrender.com" ? '<small>For hosted AI and audio, <a href="https://folio-study-guide-ai.onrender.com">open Folio AI</a>.</small>' : ""}
+    <div id="generation-mode">${generationMode()}</div>
     ${
       editing
         ? "<small>Regenerating creates a new guide. The previous version stays in My guides.</small>"
@@ -564,7 +570,8 @@ if (location.protocol.startsWith("http"))
       speechEnabled = config.speech;
 
       detail();
-      if (modal.open && config.enabled) toast("AI mode is ready. Reopen this form to use it.");
+      const mode = modal.querySelector("#generation-mode");
+      if (modal.open && mode) mode.innerHTML = generationMode();
     })
     .catch(() => {});
 save();
