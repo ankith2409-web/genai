@@ -2,7 +2,7 @@
 
 Folio turns a lesson into a diagram, timeline, or summary and links every idea to the original passage. Built for **Gen AI and Quantum AI Club · Problem 047**.
 
-**[Open the live app](https://folio-study-guide-ai.onrender.com/)** · [Read the architecture](docs/ARCHITECTURE.md) · [Download the interview guide](docs/folio-interview-guide.pdf)
+**[Open the live app](https://folio-study-guide-ai.onrender.com/)** · [Read the architecture](docs/ARCHITECTURE.md) · [Download the Guide](docs/folio-guide.pdf)
 
 ![Folio's study guide and original lesson](docs/workspace.png)
 
@@ -47,4 +47,4 @@ Open [localhost:4173](http://127.0.0.1:4173). The local lesson generator uses no
 
 The hosted app requires no login or access code. It stores saved guides in your browser. Public generation and speech have shared quotas, and local mode stays available when a hosted provider is unavailable. `node build.js` produces a static frontend, including local generation and the study views.
 
-[Build plan](PLAN.md) · [Architecture and provider boundaries](docs/ARCHITECTURE.md) · [Interview field guide](docs/folio-interview-guide.pdf)
+[Build plan](PLAN.md) · [Architecture and provider boundaries](docs/ARCHITECTURE.md) · [Guide](docs/folio-guide.pdf)

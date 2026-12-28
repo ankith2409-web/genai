@@ -1,11 +1,11 @@
-"""Build the Folio interview guide with ReportLab."""
+"""Build the Folio guide with ReportLab."""
 from pathlib import Path
 from reportlab.lib import colors
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak, Table, TableStyle
 
 root = Path(__file__).resolve().parents[1]
-dest = root / "output/pdf/folio-interview-guide.pdf"
+dest = root / "output/pdf/folio-guide.pdf"
 dest.parent.mkdir(parents=True, exist_ok=True)
 ink = colors.HexColor("#211932")
 accent = colors.HexColor("#6243AE")
@@ -37,7 +37,7 @@ def table(rows, widths):
     ]))
     story.extend([item, Spacer(1, 9)])
 
-page("Folio / Gen AI and Quantum AI Club", "Interview field guide")
+page("Folio / Gen AI and Quantum AI Club", "Guide")
 add('<link color="#6243AE" href="https://folio-study-guide-ai.onrender.com/">Open the live app</link> &nbsp; / &nbsp; <link color="#6243AE" href="https://github.com/ankith2409-web/genai">View the repository</link>')
 sub("Problem 047", "Turn a short lesson into a diagram, timeline, or organized summary. Show it next to the source and demonstrate one edit. The use case is a student who has a long handout and only a few minutes to revise.")
 sub("What we built", "Folio produces a guide from pasted lesson text and links each idea back to the exact original passage. The same idea supplies the diagram, timeline, summary, practice card, and export. The student can change the note and listen to it.")
@@ -81,9 +81,9 @@ def footer(canvas, doc):
     canvas.setFillColor(accent)
     canvas.rect(0, 781, 612, 11, fill=1, stroke=0)
     canvas.setFont("Helvetica", 9)
-    canvas.drawString(52, 29, "FOLIO / INTERVIEW FIELD GUIDE")
+    canvas.drawString(52, 29, "FOLIO / GUIDE")
     canvas.drawRightString(560, 29, str(doc.page))
 doc = SimpleDocTemplate(str(dest), pagesize=(612,792), leftMargin=52, rightMargin=52, topMargin=50, bottomMargin=47,
-                        title="Folio Interview Field Guide", author="Folio")
+                        title="Folio Guide", author="Folio")
 doc.build(story, onFirstPage=footer, onLaterPages=footer)
 print(dest)
