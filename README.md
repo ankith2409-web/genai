@@ -35,6 +35,10 @@ The browser keeps one original text and up to eight ideas. Each idea stores a la
 
 ## Project files
 
+## Render deployment
+
+The repository includes a Render Blueprint for a free static site. The build command is `node build.js` and the publish directory is `dist`. Only the frontend and its assets are published. The static deployment provides local lesson processing, editing, practice and exports. The optional OpenAI server endpoint is available only when running the Node server.
+
 The [plan](PLAN.md) covers the assignment and acceptance demo. [engine.js](engine.js) handles passage selection and validation, [app.js](app.js) manages interaction and browser storage, and [server.js](server.js) provides the optional local AI endpoint. [engine.test.js](engine.test.js) tests source alignment, ranking and edge cases.
 
 The water cycle landscape was generated for this project. The interactive labels and arrows are rendered separately. Local fonts are [DM Sans](assets/dm-sans-LICENSE.txt) and [Lora](assets/lora-LICENSE.txt).

@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: folio-study-guide
+    runtime: static
+    repo: https://github.com/ankith2409-web/genai
+    branch: main
+    buildCommand: node build.js
+    staticPublishPath: ./dist
+    autoDeployTrigger: commit
