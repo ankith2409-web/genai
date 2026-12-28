@@ -104,7 +104,8 @@ let library = [],
   tab = "diagram",
   undo,
   timer,
-  aiEnabled = false;
+  aiEnabled = false, speechEnabled = false, accessRequired = false;
+let narration, narrationUrl;
 try {
   library = JSON.parse(localStorage.getItem(key)) || [];
 } catch {}
@@ -219,8 +220,9 @@ function renderView() {
 function detail() {
   const idea = guide.ideas[index];
   $("#details").innerHTML = `<div class="detailtop" ${tint(index)}>
-    ${badge(index)}<h3>${esc(idea.name)}</h3>${idea.edited ? "<small>Edited</small>" : ""}
+    ${badge(index)}<h3>${esc(idea.name)}</h3>${idea.edited ? "<small>Edited</small>" : idea.verification === "nli" ? "<small>NLI checked</small>" : idea.verification === "extractive" ? "<small>From source</small>" : ""}
     <div class="actions">${undo ? `<button data-do="undo" title="Undo edit" aria-label="Undo edit">${icon("undo")}</button>` : ""}
+    ${"speechSynthesis" in window || speechEnabled ? '<button data-do="listen">Listen</button>' : ""}
     <button data-do="edit">${icon("pen")}Edit</button></div></div>
     <p>${esc(idea.note)}</p>
     ${
@@ -282,7 +284,7 @@ function compose(editing) {
     ${titleField(editing ? guide.title : "")}
     <label>Lesson text<textarea name="lesson" required maxlength="24000" rows="9" placeholder="Paste your lesson here…">${editing ? esc(guide.source) : ""}</textarea></label>
     <div class="fileline"><label class="file">Import .txt<input type="file" accept=".txt,.md,text/plain"></label><span id="count"></span></div>
-    ${aiEnabled ? `<label class="ai"><input type="checkbox" name="ai"> Use AI to rewrite key points</label><small>When selected, key passages are sent to OpenAI.</small>` : ""}
+    ${aiEnabled ? `<label class="ai"><input type="checkbox" name="ai"> Generate with AI and check against the lesson</label><small>AI mode sends the lesson to the configured generation provider.</small>${accessRequired ? '<label>AI access code<input name="access" type="password" autocomplete="off"></label>' : ""}` : ""}
     ${
       editing
         ? "<small>Regenerating creates a new guide. The previous version stays in My guides.</small>"
@@ -290,7 +292,7 @@ function compose(editing) {
     }
   `,
     "Generate guide",
-    async ({ title, lesson, ai }, form) => {
+    async ({ title, lesson, ai, access }, form) => {
       let g = createGuide(title, lesson),
         fallback = false;
       if (ai) {
@@ -300,14 +302,13 @@ function compose(editing) {
         try {
           const res = await fetch("/api/guide", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              passages: g.ideas.map((x) => g.source.slice(x.start, x.end)),
-            }),
-            signal: AbortSignal.timeout(30000),
+            headers: { "Content-Type": "application/json", "X-Folio-Access": access || "" },
+            body: JSON.stringify({ text: lesson }),
+            signal: AbortSignal.timeout(115000),
           });
           if (!res.ok) throw Error();
-          g = Engine.applyAI(g, (await res.json()).items);
+          const { items } = await res.json();
+          g = { title: g.title, source: lesson, ideas: items, ai: true };
         } catch {
           if (!form.isConnected || !modal.open) return;
           fallback = true;
@@ -425,7 +426,43 @@ function expand() {
   btn.title = on ? "Exit expanded view" : "Expand guide";
   btn.setAttribute("aria-label", btn.title);
 }
+function speakLocally(text) {
+  if (!("speechSynthesis" in window)) return toast("Speech is unavailable in this browser.");
+  speechSynthesis.cancel();
+  speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+}
+function listen() {
+  narration?.pause();
+  if (narrationUrl) URL.revokeObjectURL(narrationUrl);
+  const idea = guide.ideas[index];
+  const text = idea.name + ". " + idea.note;
+  if (!speechEnabled || text.length > 800) return speakLocally(text);
+  dialog("Listen to this idea", `<p>Generate audio through the configured speech provider.</p>
+    ${accessRequired ? '<label>AI access code<input name="access" type="password" required autocomplete="off"></label>' : ""}`, "Generate audio", async ({access}, form) => {
+    const button = form.querySelector('[type="submit"]');
+    button.disabled = true;
+    try {
+      const response = await fetch("/api/speech", {
+        method: "POST", headers: { "Content-Type": "application/json", "X-Folio-Access": access || "" },
+        body: JSON.stringify({ text }), signal: AbortSignal.timeout(25000),
+      });
+      if (!response.ok) throw new Error();
+      const blob = await response.blob();
+      if (!form.isConnected || !modal.open) return;
+      narrationUrl = URL.createObjectURL(blob);
+      narration = new Audio(narrationUrl);
+      narration.controls = true;
+      button.replaceWith(narration);
+    } catch {
+      if (!form.isConnected || !modal.open) return;
+      modal.close();
+      speakLocally(text);
+      toast("Hosted speech unavailable. Using browser speech.");
+    }
+  });
+}
 const actions = {
+  listen,
   new: () => compose(false),
   source: () => compose(true),
   edit: editIdea,
@@ -505,13 +542,16 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "ArrowRight" || e.key === "ArrowLeft")
     select(index + (e.key === "ArrowRight" ? 1 : -1));
 });
-if (
-  location.protocol.startsWith("http") &&
-  ["localhost", "127.0.0.1"].includes(location.hostname)
-)
+if (location.protocol.startsWith("http"))
   fetch("/api/config")
     .then((r) => r.json())
-    .then((config) => (aiEnabled = config.enabled))
+    .then((config) => {
+      aiEnabled = config.enabled;
+      speechEnabled = config.speech;
+      accessRequired = config.accessRequired;
+      detail();
+      if (modal.open && config.enabled) toast("AI mode is ready. Reopen this form to use it.");
+    })
     .catch(() => {});
 save();
 render();

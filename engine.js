@@ -173,6 +173,6 @@ const Engine = (() => {
     });
     return { ...guide, ideas, ai: true };
   }
-  return { extract, applyAI };
+  return { extract, applyAI, passages, year };
 })();
 if (typeof module !== "undefined") module.exports = Engine;

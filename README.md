@@ -33,11 +33,19 @@ The browser keeps one original text and up to eight ideas. Each idea stores a la
 - **Timelines** sort by year when all selected passages contain a recognized four-digit year. Otherwise they retain lesson order. The year heuristic cannot distinguish all dates from quantities.
 - **Optional AI mode** appears when the local server starts with `OPENAI_API_KEY` set in its environment. Selecting it sends the chosen passages to OpenAI for concise notes using [structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs). The server defaults to `gpt-4.1-mini` and accepts an `OPENAI_MODEL` override. The browser validates the item count and checks each term against its source passage. This checks references, not factual accuracy. Compare the explanation with the original. If the request or validation fails, Folio uses the local guide. The key stays on the local server.
 
-## Project files
-
 ## Render deployment
 
 The repository includes a Render Blueprint for a free static site. The build command is `node build.js` and the publish directory is `dist`. Only the frontend and its assets are published. The static deployment provides local lesson processing, editing, practice and exports. The optional OpenAI server endpoint is available only when running the Node server.
+
+## AI backend
+
+See the [architecture and evaluation plan](docs/AI-ARCHITECTURE.md). Use Node.js 22 or newer, run `npm ci`, and start with `node server.js`. Set `OPENAI_API_KEY` for OpenAI or set `GEN_BASE_URL` and `GEN_MODEL` for an OpenAI-compatible endpoint. Set `GEN_API_KEY` when that endpoint requires authentication. For example, local Ollama uses `GEN_BASE_URL=http://127.0.0.1:11434/v1` and the name of an installed model. On Render set `FOLIO_ACCESS_CODE` to protect generation and hosted speech. Enter the code in the app when requesting those features.
+
+The first AI request downloads the quantized NLI model. `node benchmark.js` compares both NLI models and the overlap baseline on ten labeled examples. `node benchmark.js generation` runs the configured generator on a sample lesson and prints the source-linked results.
+
+The Listen button uses voices available in the browser by default. For hosted speech, configure `ELEVENLABS_API_KEY` and optionally `ELEVENLABS_VOICE_ID`, or configure `TTS_PROVIDER=fish`, `FISH_API_KEY` and optionally `FISH_VOICE_ID`.
+
+## Project files
 
 The [plan](PLAN.md) covers the assignment and acceptance demo. [engine.js](engine.js) handles passage selection and validation, [app.js](app.js) manages interaction and browser storage, and [server.js](server.js) provides the optional local AI endpoint. [engine.test.js](engine.test.js) tests source alignment, ranking and edge cases.
 
