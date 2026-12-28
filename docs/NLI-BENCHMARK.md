@@ -17,9 +17,15 @@ Folio requires at least 0.8 entailment and at most 0.1 contradiction. Its quanti
 
 DeBERTa is the deployment choice because it kept three more supported claims at the same observed false-accept count under Folio's policy. The dataset is small and designed for error analysis. It does not establish a universal accuracy ranking.
 
+## Render settings
+
+The first DeBERTa request on the free instance returned a gateway error and the instance restarted. With ONNX graph optimization, memory patterns, and weight prepacking disabled, the next deployment checked all four notes for a new rain-gauge lesson successfully.
+
+The same 40-claim suite had identical Folio accept/reject results with the live settings. On the local CPU, warm median and p95 latency were 13.9 ms and 17.1 ms for MobileBERT, and 106.2 ms and 143.1 ms for DeBERTa. Both models gave 27/40 correct three-way labels with these settings. The earlier table records the initial configuration.
+
 ## Reproduce
 
-Run each command separately after installing dependencies. The script reports all per-claim scores, three-way accuracy, accept/reject totals, model initialization plus first inference, and warm latency.
+Run each command separately after installing dependencies. This uses the current deployment settings. The script reports all per-claim scores, three-way accuracy, accept/reject totals, model initialization plus first inference, and warm latency.
 
 ```sh
 node compare-nli.js Xenova/mobilebert-uncased-mnli
