@@ -36,6 +36,7 @@ http.createServer(async (req, res) => {
   try {
     if (route === "/api/config") return send(200, {
       enabled: enabled && ai.enabled, speech: enabled && speech.enabled, accessRequired: Boolean(accessCode),
+      nliModel: enabled && ai.enabled ? ai.nliModel : null,
     });
     if (route === "/api/guide" || route === "/api/speech") {
       if (req.method !== "POST" || req.headers.origin !== origin || req.headers["content-type"] !== "application/json") return send(403, {});

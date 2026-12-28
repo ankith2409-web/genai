@@ -1,4 +1,5 @@
 const models = new Map();
+const defaultModel = process.env.NLI_MODEL || "Xenova/nli-deberta-v3-small";
 
 async function load(modelId) {
   const { AutoTokenizer, AutoModelForSequenceClassification } = await import("@huggingface/transformers");
@@ -10,7 +11,7 @@ async function load(modelId) {
   return { tokenizer, model };
 }
 
-async function infer(premise, hypothesis, modelId = process.env.NLI_MODEL || "Xenova/nli-deberta-v3-small") {
+async function infer(premise, hypothesis, modelId = defaultModel) {
   if (!models.has(modelId)) {
     models.set(modelId, load(modelId).catch((error) => {
       models.delete(modelId);
@@ -29,4 +30,13 @@ async function infer(premise, hypothesis, modelId = process.env.NLI_MODEL || "Xe
   if (!Object.hasOwn(probabilities, "entailment")) throw new Error("Unknown NLI label mapping");
   return probabilities;
 }
-module.exports = { infer };
+function accepts(scores, premise, hypothesis) {
+  const quantities = (text) => Array.from(
+    text.matchAll(/\d+(?:[.,]\d+)*(?:\s?°[CF]|%|\s(?:kg|km|cm|mm|mg|mph)\b)?/g),
+    (match) => match[0].replace(/\s/g, ""),
+  );
+  const sourceQuantities = new Set(quantities(premise));
+  return scores.entailment >= 0.8 && scores.contradiction <= 0.1 &&
+    quantities(hypothesis).every((value) => sourceQuantities.has(value));
+}
+module.exports = { infer, accepts, modelId: defaultModel };

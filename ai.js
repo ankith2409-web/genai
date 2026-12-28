@@ -1,5 +1,5 @@
 const { passages, year } = require("./engine");
-const { infer } = require("./nli");
+const { infer, accepts, modelId } = require("./nli");
 
 const schema = {
   type: "object", additionalProperties: false, required: ["items"],
@@ -54,10 +54,7 @@ async function generate(source) {
     seen.add(item.id);
     const note = item.note.trim();
     const scores = await infer(p.text, note);
-    const quantities = (text) => Array.from(text.matchAll(/\d+(?:[.,]\d+)*(?:\s?°[CF]|%|\s(?:kg|km|cm|mm|mg|mph)\b)?/g), (match) => match[0].replace(/\s/g, ""));
-    const sourceQuantities = new Set(quantities(p.text));
-    const verified = scores.entailment >= 0.8 && scores.contradiction <= 0.1 &&
-      quantities(note).every((value) => sourceQuantities.has(value));
+    const verified = accepts(scores, p.text, note);
     output.push({
       start: p.start, end: p.end, term: item.term, name: item.term,
       note: verified ? note : p.text, verification: verified ? "nli" : "extractive",
@@ -69,4 +66,4 @@ async function generate(source) {
     ? output.sort((a,b) => a.date - b.date)
     : output.sort((a,b) => a.start - b.start);
 }
-module.exports = { generate, enabled: Boolean(key || process.env.GEN_BASE_URL) };
+module.exports = { generate, enabled: Boolean(key || process.env.GEN_BASE_URL), nliModel: modelId };

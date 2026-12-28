@@ -1,0 +1,102 @@
+[
+  {
+    "lesson": "Water cycle",
+    "source": "Rising water vapor cools into tiny droplets. Droplets group together and form clouds.",
+    "claims": [
+      ["entailment", "Cooling vapor forms droplets."],
+      ["entailment", "Clouds are formed by groups of droplets."],
+      ["contradiction", "Droplets form because rising water vapor heats up rather than cools."],
+      ["neutral", "Cloud formation takes about ten minutes."]
+    ]
+  },
+  {
+    "lesson": "Local history",
+    "source": "The Ashford public library opened in 1987. Its first expansion was completed in 2003.",
+    "claims": [
+      ["entailment", "The library opened before its first expansion."],
+      ["entailment", "The first expansion ended in 2003."],
+      ["contradiction", "The library first opened in 1978."],
+      ["neutral", "The library's original architect was named Eleanor Hart."]
+    ]
+  },
+  {
+    "lesson": "Cell biology",
+    "source": "Ribosomes assemble proteins. The cell membrane does not let large molecules pass freely.",
+    "claims": [
+      ["entailment", "Proteins are assembled by ribosomes."],
+      ["entailment", "Large molecules cannot cross the membrane freely."],
+      ["contradiction", "Large molecules are allowed to pass freely through the membrane."],
+      ["neutral", "Each cell contains exactly five ribosomes."]
+    ]
+  },
+  {
+    "lesson": "Astronomy",
+    "source": "Mars has two natural satellites. Phobos travels around Mars faster than Deimos.",
+    "claims": [
+      ["entailment", "Mars has two moons."],
+      ["entailment", "Deimos orbits Mars more slowly than Phobos."],
+      ["contradiction", "Deimos takes less time to orbit Mars than Phobos does."],
+      ["neutral", "Phobos was discovered in August."]
+    ]
+  },
+  {
+    "lesson": "Laboratory measurements",
+    "source": "The sample was warmed to exactly 60 °C for two minutes. It was then left to cool without a fan.",
+    "claims": [
+      ["entailment", "The sample was allowed to cool without fan assistance."],
+      ["entailment", "Warming came before cooling."],
+      ["contradiction", "The temperature reached was exactly 60 °F."],
+      ["neutral", "The container was made of glass."]
+    ]
+  },
+  {
+    "lesson": "Optics",
+    "source": "In this trial the filter absorbed blue light and transmitted red light. No other wavelengths were tested.",
+    "claims": [
+      ["entailment", "Red light passed through the filter in the trial."],
+      ["entailment", "The trial covered just blue and red light."],
+      ["contradiction", "The filter absorbed the tested red light instead of transmitting it."],
+      ["neutral", "The filter transmits green light."]
+    ]
+  },
+  {
+    "lesson": "Hydrology",
+    "source": "The north reservoir releases water only when its water level rises above six meters. The south reservoir has a different operating rule.",
+    "claims": [
+      ["entailment", "A release from the north reservoir requires a level above six meters."],
+      ["entailment", "The north and south reservoirs have different operating rules."],
+      ["contradiction", "The north reservoir can release water at five meters."],
+      ["neutral", "The south reservoir releases water at eight meters."]
+    ]
+  },
+  {
+    "lesson": "Civic studies",
+    "source": "A committee can propose changes to the schedule, but only the council can approve them. No changes were approved in April.",
+    "claims": [
+      ["entailment", "Schedule proposals may come from the committee."],
+      ["entailment", "Schedule changes need approval from the council."],
+      ["contradiction", "The committee can approve a schedule change without the council."],
+      ["neutral", "The committee proposed a schedule change in April."]
+    ]
+  },
+  {
+    "lesson": "Museum logistics",
+    "source": "The textile exhibit moved from Gallery A to Gallery B after the spring repairs. The ceramics exhibit stayed in Gallery A.",
+    "claims": [
+      ["entailment", "The textiles were relocated after the repairs."],
+      ["entailment", "The ceramics stayed in the original gallery."],
+      ["contradiction", "The textile exhibit moved from Gallery B to Gallery A."],
+      ["neutral", "The spring repairs cost twenty thousand dollars."]
+    ]
+  },
+  {
+    "lesson": "Plant experiment",
+    "source": "All twelve seedlings received the same amount of water. Eight were placed by a window and the other four were placed in shade.",
+    "claims": [
+      ["entailment", "The window group received no more water per plant than the shade group."],
+      ["entailment", "Four seedlings were put in a shaded location."],
+      ["contradiction", "Eight seedlings were placed in shade."],
+      ["neutral", "The seedlings by the window grew taller."]
+    ]
+  }
+]

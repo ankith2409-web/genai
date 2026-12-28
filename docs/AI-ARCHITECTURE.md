@@ -16,6 +16,6 @@
 
 On the four-sentence water cycle sample, local Ollama produced JSON in about 7 seconds with Qwen 2.5 1.5B and 23 seconds with Qwen 3. Qwen 3 kept the detail that precipitation returns as rain or snow. Qwen 2.5 omitted the distinction. This was a single prompt without the production schema and does not establish general accuracy or latency.
 
-The word-overlap baseline accepted one of five supported claims and three of five unsupported claims. Its false accepts included the wrong year, reversed negation, and the wrong temperature unit. The benchmark evaluates both NLI candidates against those same examples. Keep the default NLI model provisional until the benchmarks complete, then evaluate on more diverse lessons with a held-out set. The current NLI candidates are English models, so their scores cannot establish coverage for other languages.
+The word-overlap baseline accepted one of five supported claims and three of five unsupported claims. Its false accepts included the wrong year, reversed negation, and the wrong temperature unit. The [40-claim model comparison](NLI-BENCHMARK.md) uses ten English lessons and measures each model with and without Folio's quantity guard. The current NLI candidates are English models, so their scores cannot establish coverage for other languages.
 
 The hosted generation and speech adapters require provider credentials for live comparison. Use the same sentences for each speech provider, including units, dates, technical terms and acronyms. Measure time to audio and score pronunciation before choosing a provider.
