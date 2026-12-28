@@ -12,6 +12,7 @@ const paths = {
   cards:
     "m5 17-2-1a2 2 0 0 1-1-2L5 4a2 2 0 0 1 2-1l11 3M9 9h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z",
   download: "M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4",
+  upload: "M12 16V4m-5 5 5-5 5 5M4 16v3q0 2 2 2h12q2 0 2-2v-3",
   down: "m6 9 6 6 6-6",
   book: "M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5Q16 3 12 6v14",
   spark: "M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM19 2v6m-3-3h6M4 3v4M2 5h4",
@@ -291,6 +292,118 @@ function diagram() {
     </div>
   </div>`;
 }
+const summaryStop = new Set(
+  "a an the of in at on out to from with and or as it its their his her them by is are was were can has had have this that these those for when during then next first second third finally also which into through they he she we you be been become becomes called known process important part one some most many does do there here how what why where often may will uses use about between over after before each more less other only very such than both all any not but if so happens happen occurs occur turns turn makes make brings bring starts start begins begin forms form gets get change changes gather fall back".split(
+    " ",
+  ),
+);
+function extractKeyTerms(passage, excludeName) {
+  const skip = new Set(
+    String(excludeName || "")
+      .toLowerCase()
+      .match(/[\p{L}\p{N}]+/gu) || [],
+  );
+  const seen = new Set();
+  const out = [];
+  for (const m of passage.matchAll(/[\p{L}][\p{L}\p{N}-]{3,}/gu)) {
+    const raw = m[0];
+    const key = raw.toLowerCase();
+    if (summaryStop.has(key) || skip.has(key) || seen.has(key)) continue;
+    seen.add(key);
+    out.push(raw);
+    if (out.length >= 4) break;
+  }
+  return out;
+}
+function normText(s) {
+  return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+function findIntroOverview() {
+  const firstStart = Math.min(...guide.ideas.map((x) => x.start));
+  if (firstStart <= 12) return "";
+  const rawLead = guide.source.slice(0, firstStart).trim();
+  const lines = rawLead.split(/\r?\n+/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length > 1 && lines[0].toLowerCase() === guide.title.toLowerCase()) {
+    lines.shift();
+  }
+  const lead = lines.join(" ").replace(/\s+/g, " ").trim();
+  return lead.length >= 30 && lead.length <= 280 ? lead : "";
+}
+function findNeighborContext(idea) {
+  const after = guide.source.slice(idea.end);
+  const nextStart = guide.ideas.reduce(
+    (min, other) => (other.start > idea.end && other.start < min ? other.start : min),
+    guide.source.length,
+  );
+  const gap = after.slice(0, nextStart - idea.end).trim();
+  if (!gap || gap.length < 20) return "";
+  const firstChunk = gap.split(/\n\s*\n/)[0].replace(/\s+/g, " ").trim();
+  return firstChunk.length >= 20 && firstChunk.length <= 220 ? firstChunk : "";
+}
+function renderSummary() {
+  const count = guide.source.trim().split(/\s+/).length;
+  const mins = Math.max(1, Math.ceil(count / 200));
+  const dates = guide.ideas.map((x) => x.date).filter(Boolean).map(Number);
+  const span =
+    dates.length >= 2 && dates.length === guide.ideas.length
+      ? `${Math.min(...dates)}–${Math.max(...dates)}`
+      : "";
+  const namesList = guide.ideas.map((x) => x.name);
+  const intro =
+    findIntroOverview() ||
+    `Key sections covered: ${
+      namesList.length <= 2
+        ? namesList.join(" and ")
+        : `${namesList.slice(0, -1).join(", ")}, and ${namesList.at(-1)}`
+    }.`;
+  const cards = guide.ideas
+    .map((x, i) => {
+      const passage = guide.source.slice(x.start, x.end).replace(/\s+/g, " ").trim();
+      const noteNorm = normText(x.note);
+      const passageNorm = normText(passage);
+      const showLessonText =
+        passageNorm &&
+        passageNorm !== noteNorm &&
+        !noteNorm.includes(passageNorm) &&
+        passage.length <= 360;
+      const neighbor = !showLessonText ? findNeighborContext(x) : "";
+      const terms = extractKeyTerms(passage, x.name);
+      const tag = x.edited
+        ? `<small class="sum-tag edited">Edited</small>`
+        : x.verification === "nli"
+          ? `<small class="sum-tag checked">Source checked</small>`
+          : x.verification === "extractive"
+            ? `<small class="sum-tag checked">Original wording</small>`
+            : "";
+      return `<button class="sum-card" data-select="${i}" ${tint(i)}>
+        <div class="sum-head">${badge(i)}<strong>${esc(x.name)}</strong>${x.date ? `<small class="ddate">${esc(x.date)}</small>` : ""}${tag}</div>
+        <p class="sum-note">${esc(x.note)}</p>
+        ${
+          showLessonText
+            ? `<div class="sum-extra"><b>From the lesson:</b> ${esc(passage)}</div>`
+            : neighbor
+              ? `<div class="sum-extra"><b>More context:</b> ${esc(neighbor)}</div>`
+              : ""
+        }
+        ${terms.length ? `<div class="sum-terms">${terms.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
+      </button>`;
+    })
+    .join("");
+  const chips = guide.ideas
+    .map(
+      (x, i) =>
+        `<button type="button" class="sum-chip" data-select="${i}" ${tint(i)}>${badge(i)}<span>${esc(x.name)}</span></button>`,
+    )
+    .join("");
+  return `<div class="summary-sheet">
+    <div class="sum-overview">
+      <div class="sum-meta"><span>Study summary</span><span>${guide.ideas.length} key idea${guide.ideas.length === 1 ? "" : "s"}</span><span>${count.toLocaleString()} words</span><span>${mins} min read</span>${span ? `<span>${span}</span>` : ""}</div>
+      <p>${esc(intro)}</p>
+    </div>
+    <div class="sum-list">${cards}</div>
+    <div class="sum-takeaways"><small>Quick jump</small><div>${chips}</div></div>
+  </div>`;
+}
 function renderView() {
   $("#tabs").innerHTML = ["diagram", "timeline", "summary"]
     .map(
@@ -301,16 +414,18 @@ function renderView() {
   $("#view").innerHTML =
     tab === "diagram"
       ? diagram()
-      : `<div class="${tab}">` +
-        guide.ideas
-          .map(
-            (x, i) => `
+      : tab === "summary"
+        ? renderSummary()
+        : `<div class="timeline">` +
+          guide.ideas
+            .map(
+              (x, i) => `
     <button data-select="${i}" ${tint(i)}>${badge(i)}
-    <span>${tab === "timeline" && x.date ? `<small>${esc(x.date)}</small>` : ""}<strong>${esc(x.name)}</strong>${x.edited ? " <small>Edited</small>" : ""}
+    <span>${x.date ? `<small>${esc(x.date)}</small>` : ""}<strong>${esc(x.name)}</strong>${x.edited ? " <small>Edited</small>" : ""}
     <span class="note">${esc(x.note)}</span></span></button>`,
-          )
-          .join("") +
-        "</div>";
+            )
+            .join("") +
+          "</div>";
 }
 function detail() {
   const idea = guide.ideas[index];
@@ -386,13 +501,178 @@ function generationMode() {
     return '<small>For hosted AI and audio, <a href="https://folio-study-guide-ai.onrender.com">open Folio AI</a>.</small>';
   return "";
 }
+const MAX_CHARS = 24000;
+const MAX_PDF_BYTES = 10 * 1024 * 1024;
+let pdfjsPromise;
+function loadPdfjs() {
+  if (!pdfjsPromise) {
+    pdfjsPromise = import("./assets/pdf/pdf.min.mjs")
+      .then((lib) => {
+        lib.GlobalWorkerOptions.workerSrc = new URL(
+          "assets/pdf/pdf.worker.min.mjs",
+          document.baseURI,
+        ).href;
+        return lib;
+      })
+      .catch((error) => {
+        pdfjsPromise = null;
+        throw error;
+      });
+  }
+  return pdfjsPromise;
+}
+function cleanPdfTitle(raw, filename) {
+  const meta = String(raw || "").replace(/\s+/g, " ").trim();
+  if (
+    meta.length >= 2 &&
+    meta.length <= 100 &&
+    !/^(untitled|document|microsoft word|\(anonymous\))/i.test(meta) &&
+    !/\.(pdf|docx?|pptx?)$/i.test(meta)
+  ) {
+    return meta;
+  }
+  return String(filename || "")
+    .replace(/\.pdf$/i, "")
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 100);
+}
+function joinPdfPageItems(items) {
+  const lines = [];
+  for (const item of items) {
+    if (!item || typeof item.str !== "string" || !item.str.trim()) continue;
+    const x = item.transform?.[4] ?? 0;
+    const y = item.transform?.[5] ?? 0;
+    const h = Math.abs(item.height || item.transform?.[3] || 12) || 12;
+    let line = lines.find((l) => Math.abs(l.y - y) <= Math.max(3, Math.min(l.h, h) * 0.35));
+    if (!line) {
+      line = { y, h, parts: [] };
+      lines.push(line);
+    }
+    line.h = Math.max(line.h, h);
+    line.parts.push({ x, text: item.str });
+  }
+  lines.sort((a, b) => b.y - a.y);
+  const rows = lines
+    .map((line) => {
+      line.parts.sort((a, b) => a.x - b.x);
+      const text = line.parts
+        .map((p) => p.text)
+        .join(" ")
+        .replace(/\s+([,.;:!?])/g, "$1")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+      return { y: line.y, h: line.h, text };
+    })
+    .filter((r) => r.text);
+  if (!rows.length) return "";
+  const gaps = [];
+  for (let i = 1; i < rows.length; i++) {
+    const g = rows[i - 1].y - rows[i].y;
+    if (g > 0) gaps.push(g);
+  }
+  gaps.sort((a, b) => a - b);
+  const typical = gaps.length ? gaps[Math.floor(gaps.length / 2)] : rows[0].h * 1.25;
+  const listStart = /^(?:[-*•▪◦]\s+|\d{1,2}[.)]\s+)/;
+  let out = rows[0].text;
+  for (let i = 1; i < rows.length; i++) {
+    const prev = rows[i - 1];
+    const curr = rows[i];
+    const gap = prev.y - curr.y;
+    const isPara = gap > Math.max(typical * 1.38, prev.h * 1.85);
+    const isList = listStart.test(curr.text);
+    const isHeading =
+      prev.text.length < 52 &&
+      !/[.!?;:,]$/.test(prev.text) &&
+      (gap > typical * 1.15 || curr.h < prev.h * 0.9);
+    if (isPara || isHeading) {
+      out += "\n\n" + curr.text;
+    } else if (isList) {
+      out += "\n" + curr.text;
+    } else if (/[a-zA-Z]-$/.test(prev.text) && /^[a-z]/.test(curr.text)) {
+      out = out.slice(0, -1) + curr.text;
+    } else {
+      out += " " + curr.text;
+    }
+  }
+  return out;
+}
+function trimToBoundary(text, max) {
+  if (text.length <= max) return text;
+  const slice = text.slice(0, max);
+  const para = slice.lastIndexOf("\n\n");
+  if (para > max * 0.65) return slice.slice(0, para).trim();
+  const sent = Math.max(slice.lastIndexOf(". "), slice.lastIndexOf("! "), slice.lastIndexOf("? "));
+  if (sent > max * 0.65) return slice.slice(0, sent + 1).trim();
+  const space = slice.lastIndexOf(" ");
+  return (space > max * 0.8 ? slice.slice(0, space) : slice).trim();
+}
+async function extractPdfText(file, onProgress) {
+  if (file.size > MAX_PDF_BYTES) throw Error("Choose a PDF under 10 MB.");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const headerLen = Math.min(bytes.length, 1024);
+  const header = new TextDecoder("latin1").decode(bytes.subarray(0, headerLen));
+  if (!header.includes("%PDF-")) throw Error("That file does not look like a valid PDF.");
+  onProgress?.("Loading PDF reader…");
+  const pdfjs = await loadPdfjs();
+  let doc;
+  try {
+    doc = await pdfjs.getDocument({ data: bytes }).promise;
+    const meta = await doc.getMetadata().catch(() => null);
+    const title = cleanPdfTitle(meta?.info?.Title, file.name);
+    const totalPages = doc.numPages;
+    const chunks = [];
+    let length = 0;
+    let pagesRead = 0;
+    let truncated = false;
+    for (let p = 1; p <= totalPages; p++) {
+      onProgress?.(`Reading page ${p} of ${totalPages}…`);
+      const page = await doc.getPage(p);
+      const content = await page.getTextContent();
+      const pageText = joinPdfPageItems(content.items);
+      if (pageText) {
+        chunks.push(pageText);
+        length += pageText.length + (chunks.length > 1 ? 2 : 0);
+      }
+      pagesRead = p;
+      page.cleanup?.();
+      if (length >= MAX_CHARS) {
+        truncated = p < totalPages || length > MAX_CHARS;
+        break;
+      }
+    }
+    const joined = chunks.join("\n\n").trim();
+    if (!joined) {
+      throw Error("No readable text found in this PDF (it may be scanned images). Paste the text instead.");
+    }
+    const text = truncated ? trimToBoundary(joined, MAX_CHARS) : joined;
+    return { text, title, pagesRead, totalPages, truncated };
+  } catch (error) {
+    if (error?.name === "PasswordException") {
+      throw Error("This PDF is password-protected. Unlock it or paste the text.");
+    }
+    if (error?.name === "InvalidPDFException" || error?.name === "FormatError") {
+      throw Error("Could not read that PDF. Try another file or paste the text.");
+    }
+    throw error instanceof Error && error.message
+      ? error
+      : Error("Could not read that PDF. Try another file or paste the text.");
+  } finally {
+    await doc?.destroy?.();
+  }
+}
 function compose(editing) {
   dialog(
     editing ? "Edit original lesson" : "New lesson",
     `
     ${titleField(editing ? guide.title : "")}
-    <label>Lesson text<textarea name="lesson" required maxlength="24000" rows="9" placeholder="Paste your lesson here…">${editing ? esc(guide.source) : ""}</textarea></label>
-    <div class="fileline"><label class="file">Import .txt<input type="file" accept=".txt,.md,text/plain"></label><span id="count"></span></div>
+    <div class="dropzone" id="dropzone">
+      <label class="dropbtn">${icon("upload")}<span><strong>Drop a PDF, .txt, or .md file</strong><small>or click to choose from your device · PDFs up to 10 MB</small></span><input type="file" accept=".pdf,.txt,.md,application/pdf,text/plain"></label>
+      <span id="file-status" role="status" aria-live="polite"></span>
+    </div>
+    <label>Lesson text<textarea name="lesson" required maxlength="24000" rows="8" placeholder="Paste your lesson here, or drop a PDF above…">${editing ? esc(guide.source) : ""}</textarea></label>
+    <div class="fileline"><span>Extracted text stays editable before you generate.</span><span id="count"></span></div>
     <div id="generation-mode">${generationMode()}</div>
     ${
       editing
@@ -402,6 +682,7 @@ function compose(editing) {
   `,
     "Generate guide",
     async ({ title, lesson, ai }, form) => {
+      if (form.dataset.reading === "true") throw Error("Wait for the file to finish loading.");
       let g = createGuide(title, lesson);
       if (ai) {
         const submit = form.querySelector("[type=submit]");
@@ -432,22 +713,102 @@ function compose(editing) {
       openGuide(g);
     },
   );
+  const form = modal.querySelector("form");
+  const titleInput = modal.querySelector("[name=title]");
   const area = modal.querySelector("textarea");
+  const zone = modal.querySelector("#dropzone");
+  const fileInput = modal.querySelector("[type=file]");
+  const fileStatus = modal.querySelector("#file-status");
+  const errBox = modal.querySelector(".error");
+  const submitBtn = modal.querySelector("[type=submit]");
+  let dragDepth = 0;
+
   area.oninput = () =>
     ($("#count").textContent =
       area.value.length.toLocaleString() + " / 24,000");
   area.oninput();
-  modal.querySelector("[type=file]").onchange = async (e) => {
-    const file = e.target.files[0];
+
+  async function importFile(file) {
     if (!file) return;
-    if (file.size > 96000)
-      return toast("Choose a file under 24,000 characters.");
-    const text = await file.text();
-    if (text.length > 24000)
-      return toast("Choose a file under 24,000 characters.");
-    area.value = text;
-    area.oninput();
-  };
+    errBox.textContent = "";
+    fileStatus.textContent = "";
+    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+    const isText =
+      file.type.startsWith("text/") || /\.(?:txt|md|markdown)$/i.test(file.name);
+    if (!isPdf && !isText) {
+      errBox.textContent = "Choose a PDF, .txt, or .md file.";
+      return;
+    }
+    form.dataset.reading = "true";
+    submitBtn.disabled = true;
+    zone.classList.add("busy");
+    try {
+      if (isPdf) {
+        const result = await extractPdfText(file, (msg) => {
+          if (form.isConnected && modal.open) fileStatus.textContent = msg;
+        });
+        if (!form.isConnected || !modal.open) return;
+        area.value = result.text;
+        if (!titleInput.value.trim() && result.title) titleInput.value = result.title;
+        area.oninput();
+        const words = result.text.trim().split(/\s+/).length;
+        const pageNote = result.truncated
+          ? `Loaded first ${result.text.length.toLocaleString()} chars (pages 1–${result.pagesRead} of ${result.totalPages}). Review before generating.`
+          : `Imported ${result.totalPages} page${result.totalPages === 1 ? "" : "s"} · ${words.toLocaleString()} words`;
+        fileStatus.textContent = pageNote;
+      } else {
+        if (file.size > 96000) throw Error("Choose a text file under 24,000 characters.");
+        const text = await file.text();
+        if (text.length > MAX_CHARS) throw Error("Choose a text file under 24,000 characters.");
+        if (!text.trim()) throw Error("That file is empty.");
+        if (!form.isConnected || !modal.open) return;
+        area.value = text;
+        if (!titleInput.value.trim()) {
+          titleInput.value = file.name.replace(/\.(?:txt|md|markdown)$/i, "").replace(/[_-]+/g, " ").trim().slice(0, 100);
+        }
+        area.oninput();
+        fileStatus.textContent = `Imported ${file.name} · ${text.trim().split(/\s+/).length.toLocaleString()} words`;
+      }
+    } catch (error) {
+      if (!form.isConnected || !modal.open) return;
+      fileStatus.textContent = "";
+      errBox.textContent = error instanceof Error ? error.message : "Could not read that file.";
+    } finally {
+      if (form.isConnected) {
+        delete form.dataset.reading;
+        submitBtn.disabled = false;
+        zone.classList.remove("busy");
+        fileInput.value = "";
+      }
+    }
+  }
+
+  fileInput.onchange = (e) => void importFile(e.target.files?.[0]);
+  form.addEventListener("dragenter", (e) => {
+    if (!e.dataTransfer?.types?.includes("Files")) return;
+    e.preventDefault();
+    dragDepth++;
+    zone.classList.add("drag");
+  });
+  form.addEventListener("dragover", (e) => {
+    if (!e.dataTransfer?.types?.includes("Files")) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    zone.classList.add("drag");
+  });
+  form.addEventListener("dragleave", (e) => {
+    if (!e.dataTransfer?.types?.includes("Files")) return;
+    e.preventDefault();
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) zone.classList.remove("drag");
+  });
+  form.addEventListener("drop", (e) => {
+    if (!e.dataTransfer?.files?.length) return;
+    e.preventDefault();
+    dragDepth = 0;
+    zone.classList.remove("drag");
+    void importFile(e.dataTransfer.files[0]);
+  });
 }
 function editIdea() {
   const x = guide.ideas[index];

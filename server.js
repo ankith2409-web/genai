@@ -11,6 +11,7 @@ const types = {
   html: "text/html; charset=utf-8",
   css: "text/css; charset=utf-8",
   js: "text/javascript; charset=utf-8",
+  mjs: "text/javascript; charset=utf-8",
   woff2: "font/woff2",
   svg: "image/svg+xml",
   png: "image/png",
@@ -19,6 +20,7 @@ const types = {
 const files = new Set([
   "/index.html", "/style.css", "/app.js", "/engine.js", "/assets/folio.svg",
   "/assets/water-atlas.webp", "/assets/lora.woff2", "/assets/dm-sans.woff2",
+  "/assets/pdf/pdf.min.mjs", "/assets/pdf/pdf.worker.min.mjs",
 ]);
 let busy = false;
 const budgets = {

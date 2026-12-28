@@ -8,8 +8,8 @@ Folio turns a lesson into a diagram, timeline, or summary and links every idea t
 
 ## Try it in one minute
 
-1. Open **New lesson**, paste your own text, and choose **Generate guide**. AI mode uses Gemini and verifies its output when hosted generation is available. Turn it off to generate locally.
-2. Switch between **Diagram**, **Timeline**, and **Summary**. For pasted lessons, Folio automatically draws a **process flow**, **cycle diagram**, **timeline flow**, or **concept map** with SVG connectors from the text structure, and lets you switch layouts (**Flow / Cycle / Map**). Manual overrides to directed views are labeled **Reading order**.
+1. Open **New lesson**, paste your own text (or drag and drop a **.pdf**, **.txt**, or **.md** handout — PDFs are parsed locally in the browser with lazy-loaded PDF.js, zero CDN), and choose **Generate guide**. AI mode uses Gemini and verifies its output when hosted generation is available. Turn it off to generate locally.
+2. Switch between **Diagram**, **Timeline**, and **Summary**. For pasted lessons, Folio automatically draws a **process flow**, **cycle diagram**, **timeline flow**, or **concept map** with SVG connectors from the text structure, and lets you switch layouts (**Flow / Cycle / Map**). Manual overrides to directed views are labeled **Reading order**. **Summary** gives an expanded study sheet (lesson overview, study note, **From the lesson** source context, key terms, and quick-jump chips), distinct from the compact **Timeline** view.
 3. Select an idea to highlight its source. Use **Show source passage** to jump directly to the evidence.
 4. For the assignment demo, open the Water Cycle example and select **Condensation**. Choose **Edit note**, enter “Water vapor cools into tiny liquid droplets,” and switch to **Summary**. The same edit appears there. Use Undo to restore the guide note.
 5. Use **Practice** for recall, **Listen** for narration, and **Export** to download text or print a PDF.
