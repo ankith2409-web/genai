@@ -6,7 +6,14 @@ async function load(modelId) {
   const tokenizer = await AutoTokenizer.from_pretrained(modelId);
   const model = await AutoModelForSequenceClassification.from_pretrained(modelId, {
     dtype: "q8",
-    session_options: { intraOpNumThreads: 1, interOpNumThreads: 1, enableCpuMemArena: false },
+    session_options: {
+      intraOpNumThreads: 1,
+      interOpNumThreads: 1,
+      enableCpuMemArena: false,
+      enableMemPattern: false,
+      graphOptimizationLevel: "disabled",
+      extra: { session: { disable_prepacking: "1" } },
+    },
   });
   return { tokenizer, model };
 }
