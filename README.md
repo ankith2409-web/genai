@@ -9,9 +9,24 @@ Folio turns a lesson into a diagram, timeline, or summary and links every idea t
 ## Try it in one minute
 
 1. Open **New lesson**, paste your own text, and choose **Generate guide**. AI mode uses Gemini and verifies its output when hosted generation is available. Turn it off to generate locally.
-2. Select an idea to highlight its source. Use **Show source passage** to jump directly to the evidence.
-3. For the assignment demo, open the Water Cycle example and select **Condensation**. Choose **Edit note**, enter “Water vapor cools into tiny liquid droplets,” and switch to **Summary**. The same edit appears there. Use Undo to restore the guide note.
-4. Use **Practice** for recall, **Listen** for narration, and **Export** to download text or print a PDF.
+2. Switch between **Diagram**, **Timeline**, and **Summary**. For pasted lessons, Folio automatically draws a **process flow**, **cycle diagram**, **timeline flow**, or **concept map** with SVG connectors from the text structure, and lets you switch layouts (**Flow / Cycle / Map**). Manual overrides to directed views are labeled **Reading order**.
+3. Select an idea to highlight its source. Use **Show source passage** to jump directly to the evidence.
+4. For the assignment demo, open the Water Cycle example and select **Condensation**. Choose **Edit note**, enter “Water vapor cools into tiny liquid droplets,” and switch to **Summary**. The same edit appears there. Use Undo to restore the guide note.
+5. Use **Practice** for recall, **Listen** for narration, and **Export** to download text or print a PDF.
+
+## Demonstrated edit (before → after)
+
+| Before (original guide note) | After (edited note + Undo) |
+| --- | --- |
+| ![Water Cycle Condensation before edit](docs/before.png) | ![Water Cycle Condensation after edit](docs/after.png) |
+
+## Adaptive diagrams for any lesson
+
+| Process flow (numbered steps) | Concept map (topic definitions) |
+| --- | --- |
+| ![Photosynthesis process flow diagram](docs/diagram-flow.png) | ![Quantum Computing concept map diagram](docs/diagram-concept.png) |
+
+![A Brief History of Flight timeline flow diagram](docs/diagram-timeline.png)
 
 ## How Folio checks notes
 

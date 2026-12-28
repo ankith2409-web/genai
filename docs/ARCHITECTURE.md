@@ -47,6 +47,6 @@ A numeric lookup can establish that a number occurs in the lesson. It cannot tel
 - Local mode runs in the browser. AI mode sends the lesson to Gemini, and listening sends the selected note to Fish Audio. The guide library uses browser storage. The hosted app has no database.
 - DeBERTa runs on CPU with 8-bit ONNX weights. The deployed settings disable graph optimization, memory patterns and weight prepacking to fit Render's free instance.
 - If hosted generation fails, the form keeps the pasted lesson and offers local generation. When the speech API fails, the app tries the browser's speech voice.
-- The diagram for newly generated lessons shows a title connected to its ideas. The water-cycle example has an authored illustration and sequence arrows. Folio does not infer causal edges for arbitrary prose.
+- The diagram for newly generated lessons picks an honest SVG layout from the text (`Process flow` for sequential steps or transformation verbs, `Cycle diagram` for explicit loop wording, `Timeline flow` when every idea has a real date, and an undirected `Concept map` with curved Bézier branches for topic definitions). Students can switch between **Flow**, **Cycle**, and **Map**; manually choosing a directed view on text without sequence cues labels it **Reading order** and uses dashed connectors. The water-cycle example keeps its authored illustration and sequence arrows. Folio does not infer hidden causal edges for arbitrary prose.
 
 [Model and quantity evaluation](NLI-BENCHMARK.md) · [Project README](../README.md)

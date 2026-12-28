@@ -7,7 +7,15 @@ const speech = require("./speech");
 
 const port = Number(process.env.PORT || 4173);
 const publicHost = process.env.RENDER_EXTERNAL_HOSTNAME;
-const types = { html:"text/html", css:"text/css", js:"text/javascript", woff2:"font/woff2", svg:"image/svg+xml", png:"image/png", webp:"image/webp" };
+const types = {
+  html: "text/html; charset=utf-8",
+  css: "text/css; charset=utf-8",
+  js: "text/javascript; charset=utf-8",
+  woff2: "font/woff2",
+  svg: "image/svg+xml",
+  png: "image/png",
+  webp: "image/webp",
+};
 const files = new Set([
   "/index.html", "/style.css", "/app.js", "/engine.js", "/assets/folio.svg",
   "/assets/water-atlas.webp", "/assets/lora.woff2", "/assets/dm-sans.woff2",
@@ -32,7 +40,10 @@ function claimRequest(route) {
 
 http.createServer(async (req, res) => {
   const send = (status, obj) => res.writeHead(status, {
-    "Content-Type":"application/json", "Cache-Control":"no-store",
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
   }).end(JSON.stringify(obj));
   const route = req.url.split("?")[0];
   if (route === "/healthz") return send(200, { status:"ok" });
@@ -45,7 +56,8 @@ http.createServer(async (req, res) => {
       nliModel: ai.enabled ? ai.nliModel : null,
     });
     if (route === "/api/guide" || route === "/api/speech") {
-      if (req.method !== "POST" || req.headers.origin !== origin || req.headers["content-type"] !== "application/json") return send(403, {});
+      const contentType = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
+      if (req.method !== "POST" || req.headers.origin !== origin || contentType !== "application/json") return send(403, {});
       const isGuide = route === "/api/guide";
       if (!(isGuide ? ai.enabled : speech.enabled)) return send(503, {});
       if (busy) return send(429, { error:"Try again in a moment." });
@@ -78,7 +90,11 @@ http.createServer(async (req, res) => {
     const file = route === "/" ? "/index.html" : route;
     if (!files.has(file)) return send(404, {});
     const data = await fs.readFile(path.join(__dirname, file));
-    res.writeHead(200, { "Content-Type":types[file.split(".").pop()] }).end(data);
+    res.writeHead(200, {
+      "Content-Type": types[file.split(".").pop()],
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+    }).end(data);
   } catch (error) {
     console.error(route, error.message);
     if (!res.headersSent) send(502, { error:"Could not complete the request." });

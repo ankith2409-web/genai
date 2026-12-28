@@ -102,6 +102,7 @@ let library = [],
   guide,
   index = 0,
   tab = "diagram",
+  diagramMode = null,
   undo,
   timer,
   aiEnabled = false, speechEnabled = false;
@@ -135,6 +136,7 @@ function openGuide(g) {
   guide = g;
   index = 0;
   undo = null;
+  diagramMode = null;
   tab = g.ideas.every((x) => x.date) ? "timeline" : "diagram";
   modal.close();
   save();
@@ -177,16 +179,22 @@ function renderSource() {
   $("#meta").innerHTML =
     `${count} word${count === 1 ? "" : "s"} <span>·</span> ${icon("clock")} ${Math.ceil(count / 200)} min read${guide.ai ? " · AI notes" : ""}`;
 }
+function snippet(text, max = 64) {
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  const at = cut.lastIndexOf(" ");
+  return (at > max * 0.55 ? cut.slice(0, at) : cut).replace(/[,:;.\-—]+$/, "") + "…";
+}
 function diagram() {
-  const labels = guide.ideas
-    .map(
-      (x, i) =>
-        `<button data-select="${i}" ${tint(i)} title="${esc(x.name)}">${badge(i)}<span>${esc(x.name)}</span></button>`,
-    )
-    .join("");
-  if (!guide.water)
-    return `<div class="map"><strong>${esc(guide.title)}</strong><div class="branches">${labels}</div></div>`;
-  return `<div class="scene">
+  if (guide.water) {
+    const labels = guide.ideas
+      .map(
+        (x, i) =>
+          `<button data-select="${i}" ${tint(i)} title="${esc(x.name)}">${badge(i)}<span>${esc(x.name)}</span></button>`,
+      )
+      .join("");
+    return `<div class="scene">
     <img src="assets/water-atlas.webp" alt="Sun over a lake, clouds forming, rain over mountains and a river returning to the lake.">
     <svg viewBox="0 0 800 400" aria-hidden="true">
     <defs><marker id="tip" markerWidth="5" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0 0 4 3 0 6" fill="none" stroke="white" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"/></marker></defs>
@@ -195,6 +203,93 @@ function diagram() {
     <path d="M459 78Q529 60 592 105"/><path d="M625 187Q618 245 556 274"/>
     <path d="M531 288Q511 305 468 314"/><path d="M301 328Q233 332 195 304"/>
     </g></svg>${labels}</div>`;
+  }
+  const auto = Engine.detectDiagram(guide.source, guide.ideas, false);
+  const modes = guide.ideas.length >= 3 ? ["flow", "cycle", "concept"] : guide.ideas.length >= 2 ? ["flow", "concept"] : ["concept"];
+  const kind = diagramMode && modes.includes(diagramMode) ? diagramMode : auto.kind;
+  const effectiveKind = kind === "timeline" ? "timeline" : kind;
+  const manual = diagramMode && diagramMode !== auto.kind && !(auto.kind === "timeline" && diagramMode === "flow");
+  const isDirected = effectiveKind === "flow" || effectiveKind === "timeline" || effectiveKind === "cycle";
+  const layout = Engine.layoutDiagram(effectiveKind, guide.ideas, 800, 360);
+  const pctX = (x) => ((x / 800) * 100).toFixed(2) + "%";
+  const pctY = (y) => ((y / 360) * 100).toFixed(2) + "%";
+  const pctW = (w) => ((w / 800) * 100).toFixed(2) + "%";
+  const modeLabel = manual && isDirected
+    ? `Reading order · ${kind === "flow" ? "flow view" : "cycle view"}`
+    : kind === "concept"
+      ? "Concept map"
+      : auto.label;
+  const metaCount = `${guide.ideas.length} ${guide.ideas.length === 1 ? "idea" : kind === "flow" ? "steps" : kind === "cycle" ? "stages" : kind === "timeline" ? "events" : "topics"}`;
+  const toggleHtml =
+    modes.length > 1
+      ? `<div class="dmodes" role="group" aria-label="Diagram layout">${modes
+          .map((m) => {
+            const active = kind === m || (kind === "timeline" && m === "flow");
+            const text = m === "flow" ? "Flow" : m === "cycle" ? "Cycle" : "Map";
+            return `<button type="button" data-dmode="${m}" aria-pressed="${active}">${text}</button>`;
+          })
+          .join("")}</div>`
+      : "";
+  const arrows = layout.edges
+    .map((e) => {
+      const tone = colors[(e.to >= 0 ? e.to : e.from) % colors.length];
+      const dashed = manual && isDirected ? ' stroke-dasharray="6 5"' : "";
+      const marker = isDirected ? ` marker-end="url(#darrow-${e.to >= 0 ? e.to : 0})"` : "";
+      const cls = isDirected ? "dedge directed" : "dedge branch";
+      return `<path class="${cls}" data-from="${e.from}" data-to="${e.to}" d="${e.d}" stroke="${isDirected ? "#9c88c9" : tone}"${dashed}${marker}/>`;
+    })
+    .join("");
+  const markers = isDirected
+    ? guide.ideas
+        .map(
+          (_, i) =>
+            `<marker id="darrow-${i}" markerWidth="6.5" markerHeight="6.5" refX="5.2" refY="3.25" orient="auto"><path d="M1 1 L5.5 3.25 L1 5.5" fill="none" stroke="${colors[i % colors.length]}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>`,
+        )
+        .join("")
+    : "";
+  const ringGuide =
+    effectiveKind === "cycle"
+      ? `<ellipse class="dring" cx="400" cy="180" rx="${guide.ideas.length <= 4 ? 248 : 284}" ry="${guide.ideas.length <= 4 ? 108 : 114}" />`
+      : "";
+  const rootHtml = layout.root
+    ? `<div class="droot" style="left:${pctX(layout.root.x)};top:${pctY(layout.root.y)};width:${pctW(layout.root.w)}"><strong>${esc(guide.title)}</strong><span>${metaCount}</span></div>`
+    : layout.center
+      ? `<div class="dcenter" style="left:${pctX(layout.center.x)};top:${pctY(layout.center.y)}"><strong>${esc(snippet(guide.title, 34))}</strong><span>${manual ? "Reading order" : "Cycle"}</span></div>`
+      : "";
+  const nodesHtml = layout.nodes
+    .map((pos) => {
+      const x = guide.ideas[pos.i];
+      const showSnippet =
+        effectiveKind === "cycle"
+          ? guide.ideas.length <= 4
+          : true;
+      const snipLen = effectiveKind === "flow" || effectiveKind === "timeline"
+        ? (guide.ideas.length === 1 ? 110 : guide.ideas.length === 2 ? 96 : guide.ideas.length === 3 ? 68 : 48)
+        : (pos.compact ? 40 : 52);
+      const dateTag = effectiveKind === "timeline" && x.date ? `<small class="ddate">${esc(x.date)}</small>` : "";
+      const editedDot = x.edited ? `<small class="dedit">Edited</small>` : "";
+      return `<button class="dnode${pos.compact ? " compact" : ""}" data-select="${pos.i}" style="--tone:${colors[pos.i % colors.length]};left:${pctX(pos.x)};top:${pctY(pos.y)};width:${pctW(pos.w)}" title="${esc(x.name)}">
+        <span class="dhead">${badge(pos.i)}${dateTag}<strong>${esc(x.name)}</strong>${editedDot}</span>
+        ${showSnippet ? `<span class="dsnippet">${esc(snippet(x.note, snipLen))}</span>` : ""}
+      </button>`;
+    })
+    .join("");
+  const mobileFlow = isDirected ? "is-seq" : "is-map";
+  return `<div class="diagram-wrap ${mobileFlow} kind-${effectiveKind}">
+    <div class="diagram-bar">
+      <span class="dlabel">${esc(modeLabel)} <span>· ${metaCount}</span></span>
+      ${toggleHtml}
+    </div>
+    <div class="diagram-canvas">
+      <svg class="dlines" viewBox="0 0 800 360" aria-hidden="true">
+        <defs>${markers}</defs>
+        ${ringGuide}
+        ${arrows}
+      </svg>
+      ${rootHtml}
+      ${nodesHtml}
+    </div>
+  </div>`;
 }
 function renderView() {
   $("#tabs").innerHTML = ["diagram", "timeline", "summary"]
@@ -211,7 +306,7 @@ function renderView() {
           .map(
             (x, i) => `
     <button data-select="${i}" ${tint(i)}>${badge(i)}
-    <span>${tab === "timeline" && x.date ? `<small>${x.date}</small>` : ""}<strong>${esc(x.name)}</strong>${x.edited ? " <small>Edited</small>" : ""}
+    <span>${tab === "timeline" && x.date ? `<small>${esc(x.date)}</small>` : ""}<strong>${esc(x.name)}</strong>${x.edited ? " <small>Edited</small>" : ""}
     <span class="note">${esc(x.note)}</span></span></button>`,
           )
           .join("") +
@@ -240,6 +335,13 @@ function select(i, from) {
   document.querySelectorAll("[data-select]").forEach((el) => {
     el.setAttribute("aria-pressed", Number(el.dataset.select) === index);
   });
+  document.querySelectorAll(".dedge").forEach((edge) => {
+    const from = Number(edge.dataset.from);
+    const to = Number(edge.dataset.to);
+    const hit = from === index || to === index;
+    edge.classList.toggle("active", hit);
+    edge.classList.toggle("dim", !hit);
+  });
   for (const panel of ["#source", "#view"]) {
     const parent = $(panel),
       item = parent.querySelector("[aria-pressed=true]");
@@ -249,7 +351,7 @@ function select(i, from) {
     if (r.top < box.top || r.bottom > box.bottom)
       parent.scrollTop += r.top - box.top - 16;
   }
-  if (from?.closest("#source") && matchMedia("(max-width: 860px)").matches)
+  if (from?.closest("#source") && matchMedia("(max-width: 740px)").matches)
     $("#guide").scrollIntoView({ block: "start" });
 }
 function render() {
@@ -442,9 +544,19 @@ function speakLocally(text) {
   speechSynthesis.cancel();
   speechSynthesis.speak(new SpeechSynthesisUtterance(text));
 }
+function stopNarration() {
+  if (narration) {
+    narration.pause();
+    narration = null;
+  }
+  if (narrationUrl) {
+    URL.revokeObjectURL(narrationUrl);
+    narrationUrl = null;
+  }
+}
+modal.addEventListener("close", stopNarration);
 function listen() {
-  narration?.pause();
-  if (narrationUrl) URL.revokeObjectURL(narrationUrl);
+  stopNarration();
   const idea = guide.ideas[index];
   const text = idea.name + ". " + idea.note;
   if (!speechEnabled || text.length > 800) return speakLocally(text);
@@ -525,10 +637,13 @@ const actions = {
     tab = "summary";
     renderView();
     select(index);
+    const restore = () => {
+      tab = old;
+      renderView();
+      select(index);
+    };
+    window.addEventListener("afterprint", restore, { once: true });
     window.print();
-    tab = old;
-    renderView();
-    select(index);
   },
   expand,
 };
@@ -542,6 +657,12 @@ document.addEventListener("click", (e) => {
     renderView();
     select(index);
     $("#tabs [aria-pressed=true]").focus({ preventScroll: true });
+  } else if (d.dmode !== undefined) {
+    diagramMode = d.dmode;
+    renderView();
+    select(index);
+    const focused = $(`[data-dmode="${d.dmode}"]`);
+    focused?.focus({ preventScroll: true });
   } else if (d.select !== undefined) select(Number(d.select), el);
   else if (d.guide !== undefined) openGuide(library[d.guide]);
   else if (d.example !== undefined) {
