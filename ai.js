@@ -12,6 +12,7 @@ const instruction = "Create 3–8 concise study guide items covering the main id
 const endpoint = process.env.GEN_BASE_URL || "https://api.openai.com/v1";
 const key = process.env.GEN_API_KEY || process.env.OPENAI_API_KEY;
 const model = process.env.GEN_MODEL || process.env.OPENAI_MODEL || "gpt-4.1-mini";
+const gemini = new URL(endpoint).hostname === "generativelanguage.googleapis.com";
 
 async function generate(source) {
   const evidence = passages(source).flatMap((p) => {
@@ -26,18 +27,21 @@ async function generate(source) {
     headers: { "Content-Type": "application/json", ...(key && { Authorization: "Bearer " + key }) },
     signal: AbortSignal.timeout(90000),
     body: JSON.stringify({
-      model, temperature: 0, max_tokens: 1600,
+      model, temperature: 0, max_tokens: 2000,
+      ...(gemini && { reasoning_effort: "low" }),
       messages: [
         { role: "system", content: instruction },
         { role: "user", content: JSON.stringify(evidence.map(({text}, id) => ({id,text}))) },
       ],
-      response_format: process.env.GEN_BASE_URL ? { type: "json_object" }
-        : { type: "json_schema", json_schema: { name: "study_guide", strict: true, schema } },
+      response_format: !process.env.GEN_BASE_URL || gemini
+        ? { type: "json_schema", json_schema: { name: "study_guide", strict: true, schema } }
+        : { type: "json_object" },
     }),
   });
   if (!res.ok) throw new Error("Generation provider returned " + res.status);
   const content = (await res.json()).choices[0].message.content;
-  const { items } = JSON.parse(content.replace(/<think>[\s\S]*?<\/think>/g, "").trim());
+  const parsed = JSON.parse(content.replace(/<think>[\s\S]*?<\/think>/g, "").trim());
+  const items = Array.isArray(parsed) ? parsed : parsed.items;
   if (!Array.isArray(items) || !items.length || items.length > 8) throw new Error("Invalid guide");
   const seen = new Set();
   const output = [];

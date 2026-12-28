@@ -5,7 +5,7 @@ async function speak(text) {
   if (fish && process.env.TTS_PROVIDER === "fish") {
     return fetch("https://api.fish.audio/v1/tts", {
       method: "POST", signal: AbortSignal.timeout(20000),
-      headers: { Authorization: "Bearer " + fish, "Content-Type": "application/json", model: "s3-pro" },
+      headers: { Authorization: "Bearer " + fish, "Content-Type": "application/json", model: process.env.FISH_MODEL || "s2.1-pro-free" },
       body: JSON.stringify({ text, reference_id: process.env.FISH_VOICE_ID || "933563129e564b19a115bedd57b7406a", format: "mp3" }),
     });
   }

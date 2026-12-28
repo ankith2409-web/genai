@@ -57,7 +57,10 @@ http.createServer(async (req, res) => {
         if (typeof text !== "string" || !text.trim() || text.length > (isGuide ? 24000 : 800)) return send(400, {});
         if (isGuide) return send(200, { items: await ai.generate(text) });
         const audio = await speech.speak(text);
-        if (!audio.ok || !audio.body) return send(502, {});
+        if (!audio.ok || !audio.body) {
+          console.error("Speech provider returned", audio.status);
+          return send(502, {});
+        }
         res.writeHead(200, { "Content-Type":"audio/mpeg", "Cache-Control":"no-store" });
         const stream = Readable.fromWeb(audio.body);
         res.on("close", () => stream.destroy());
