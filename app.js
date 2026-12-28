@@ -1,0 +1,517 @@
+const $ = (selector) => document.querySelector(selector);
+const esc = (value) =>
+  String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const paths = {
+  books: "M4 4v16M9 4v16M14 5l5-1 3 15-5 1z",
+  plus: "M5 12h14M12 5v14",
+  pen: "m15 5 4 4M4 16 17 3a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-5 1z",
+  cards:
+    "m5 17-2-1a2 2 0 0 1-1-2L5 4a2 2 0 0 1 2-1l11 3M9 9h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z",
+  download: "M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4",
+  down: "m6 9 6 6 6-6",
+  book: "M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5Q16 3 12 6v14",
+  spark: "M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM19 2v6m-3-3h6M4 3v4M2 5h4",
+  expand: "M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6",
+  close: "M5 5l14 14M19 5 5 19",
+  link: "M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2",
+  diagram: "M9 3h6v5H9zM2 16h6v5H2zM16 16h6v5h-6zM12 8v4M5 16v-4h14v4",
+  timeline:
+    "M5 3v3H2V3zM5 11v3H2v-3zM5 19v3H2v-3zM4 6v5m0 3v5M10 5h11M10 13h8M10 21h11",
+  summary: "M4 5h16M4 10h12M4 15h16M4 20h9",
+  check: "m4 12 5 5L20 6",
+  cloud: "M7 18H6a5 5 0 0 1-1-10 7 7 0 0 1 13 1 5 5 0 0 1 1 10m-11-4 3 3 5-6",
+  prev: "m15 5-7 7 7 7",
+  next: "m9 5 7 7-7 7",
+  undo: "M9 5 3 11l6 6M4 11h10q7 0 7 9",
+  clock: "M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18M12 7v6l4 2",
+  print: "M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6z",
+};
+const icon = (key) =>
+  `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[key]}"/></svg>`;
+document
+  .querySelectorAll("[data-icon]")
+  .forEach((i) => (i.outerHTML = icon(i.dataset.icon)));
+
+const examples = [
+  [
+    "The Water Cycle",
+    `The water cycle is the continuous movement of water between Earth’s surface and the atmosphere.
+
+Evaporation occurs when the sun heats water in oceans, rivers, and lakes, turning it into water vapor that rises into the air.
+
+Condensation happens as water vapor rises and cools. It changes into tiny water droplets that gather to form clouds.
+
+Precipitation occurs when the droplets in clouds become too heavy and fall to Earth as rain, snow, sleet, or hail.
+
+Collection brings water back to rivers, lakes, and oceans, where the cycle begins again.`,
+  ],
+  [
+    "A Brief History of Flight",
+    `In 1783, the Montgolfier brothers’ hot-air balloon carried two people over Paris.
+In 1903, the Wright brothers flew a powered airplane at Kitty Hawk.
+In 1927, Charles Lindbergh flew solo across the Atlantic without stopping.
+In 1961, Yuri Gagarin became the first human to orbit Earth.
+In 1969, Neil Armstrong and Buzz Aldrin walked on the Moon.`,
+  ],
+  [
+    "Quantum Computing",
+    `Qubits are units of quantum information that can be measured to give a zero or a one.
+Superposition describes a quantum state that combines possible outcomes with different amplitudes.
+Entanglement means that the joint state of a set of qubits cannot be described by assigning an independent pure state to each qubit.
+Interference allows amplitudes to reinforce or cancel each other.
+Measurement produces a classical outcome with probabilities determined by the quantum state.`,
+  ],
+];
+function createGuide(title, source) {
+  if (source === examples[0][1]) {
+    const notes = [
+      "Heat from the sun turns liquid water into water vapor, which rises into the atmosphere.",
+      "Rising water vapor cools and becomes tiny droplets that gather into clouds.",
+      "When droplets get heavy enough, water falls as rain, snow, sleet, or hail.",
+      "Water gathers in lakes, rivers, and oceans, where the cycle can start again.",
+    ];
+    const ideas = source
+      .split("\n\n")
+      .slice(1)
+      .map((text, i) => {
+        const start = source.indexOf(text),
+          term = text.split(" ")[0];
+        return {
+          start,
+          end: start + text.length,
+          term,
+          name: term,
+          note: notes[i],
+        };
+      });
+    return {
+      title: title.trim() || examples[0][0],
+      source,
+      ideas,
+      water: true,
+    };
+  }
+  return Engine.extract(source, title);
+}
+const key = "folio.v1";
+let library = [],
+  guide,
+  index = 0,
+  tab = "diagram",
+  undo,
+  timer,
+  aiEnabled = false;
+try {
+  library = JSON.parse(localStorage.getItem(key)) || [];
+} catch {}
+guide = library[0] || createGuide(...examples[0]);
+const modal = $("dialog");
+function save() {
+  guide.id ||= crypto.randomUUID();
+  library = [guide, ...library.filter((g) => g.id !== guide.id)];
+  try {
+    localStorage.setItem(key, JSON.stringify(library));
+    $("#status").innerHTML = icon("cloud") + "Saved on this device";
+  } catch {
+    $("#status").textContent = "Session only · Export to keep your work";
+  }
+}
+function toast(msg) {
+  if (modal.open) {
+    modal.querySelector(".error").textContent = msg;
+    return;
+  }
+  clearTimeout(timer);
+  $("#toast").textContent = msg;
+  $("#toast").hidden = false;
+  timer = setTimeout(() => ($("#toast").hidden = true), 3000);
+}
+function openGuide(g) {
+  guide = g;
+  index = 0;
+  undo = null;
+  tab = g.ideas.every((x) => x.date) ? "timeline" : "diagram";
+  modal.close();
+  save();
+  render();
+}
+const colors = [
+  "#d97719",
+  "#4579ce",
+  "#795bc2",
+  "#21866c",
+  "#c05378",
+  "#257e9c",
+  "#a26c31",
+  "#5963ad",
+];
+const tint = (i) => `style="--tone:${colors[i]}"`;
+const badge = (i) => `<b class="num">${i + 1}</b>`;
+function renderSource() {
+  let html = "",
+    pos = 0;
+  const items = guide.ideas
+    .map((x, i) => ({ ...x, i }))
+    .sort((a, b) => a.start - b.start);
+  for (const { start, end, term, i } of items) {
+    const passage = guide.source.slice(start, end);
+    const at = passage.indexOf(term);
+    const linked =
+      at < 0
+        ? esc(passage)
+        : esc(passage.slice(0, at)) +
+          `<mark>${esc(term)}</mark>` +
+          esc(passage.slice(at + term.length));
+    html +=
+      esc(guide.source.slice(pos, start)) +
+      `<span role="button" tabindex="0" data-select="${i}" ${tint(i)}>${linked}</span>`;
+    pos = end;
+  }
+  $("#source").innerHTML = html + esc(guide.source.slice(pos));
+  const count = guide.source.trim().split(/\s+/).length;
+  $("#meta").innerHTML =
+    `${count} word${count === 1 ? "" : "s"} <span>·</span> ${icon("clock")} ${Math.ceil(count / 200)} min read${guide.ai ? " · AI notes" : ""}`;
+}
+function diagram() {
+  const labels = guide.ideas
+    .map(
+      (x, i) =>
+        `<button data-select="${i}" ${tint(i)} title="${esc(x.name)}">${badge(i)}<span>${esc(x.name)}</span></button>`,
+    )
+    .join("");
+  if (!guide.water)
+    return `<div class="map"><strong>${esc(guide.title)}</strong><div class="branches">${labels}</div></div>`;
+  return `<div class="scene">
+    <img src="assets/water.png" alt="Sun over a lake, clouds forming, rain over mountains and a river returning to the lake.">
+    <svg viewBox="0 0 800 400" aria-hidden="true">
+    <defs><marker id="tip" markerWidth="5" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0 0 4 3 0 6" fill="none" stroke="white" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"/></marker></defs>
+    <g fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-dasharray="8 10" marker-end="url(#tip)">
+    <path d="M147 286Q122 258 134 220"/><path d="M162 160Q190 102 259 88"/>
+    <path d="M459 78Q529 60 592 105"/><path d="M625 187Q618 245 556 274"/>
+    <path d="M531 288Q511 305 468 314"/><path d="M301 328Q233 332 195 304"/>
+    </g></svg>${labels}</div>`;
+}
+function renderView() {
+  $("#tabs").innerHTML = ["diagram", "timeline", "summary"]
+    .map(
+      (t) =>
+        `<button data-tab="${t}" aria-pressed="${tab === t}">${icon(t)}${t[0].toUpperCase() + t.slice(1)}</button>`,
+    )
+    .join("");
+  $("#view").innerHTML =
+    tab === "diagram"
+      ? diagram()
+      : `<div class="${tab}">` +
+        guide.ideas
+          .map(
+            (x, i) => `
+    <button data-select="${i}" ${tint(i)}>${badge(i)}
+    <span>${tab === "timeline" && x.date ? `<small>${x.date}</small>` : ""}<strong>${esc(x.name)}</strong>${x.edited ? " <small>Edited</small>" : ""}
+    <span class="note">${esc(x.note)}</span></span></button>`,
+          )
+          .join("") +
+        "</div>";
+}
+function detail() {
+  const idea = guide.ideas[index];
+  $("#details").innerHTML = `<div class="detailtop" ${tint(index)}>
+    ${badge(index)}<h3>${esc(idea.name)}</h3>${idea.edited ? "<small>Edited</small>" : ""}
+    <div class="actions">${undo ? `<button data-do="undo" title="Undo edit" aria-label="Undo edit">${icon("undo")}</button>` : ""}
+    <button data-do="edit">${icon("pen")}Edit</button></div></div>
+    <p>${esc(idea.note)}</p>
+    ${
+      guide.ideas.length > 1
+        ? `<div class="stepper"><button data-do="prev" aria-label="Previous idea">${icon("prev")}</button>
+      ${guide.ideas.map((x, i) => `<button data-select="${i}" aria-label="Idea ${i + 1}"></button>`).join("")}
+      <button data-do="next" aria-label="Next idea">${icon("next")}</button></div>`
+        : ""
+    }`;
+}
+function select(i, from) {
+  index = (i + guide.ideas.length) % guide.ideas.length;
+  detail();
+  document.querySelectorAll("[data-select]").forEach((el) => {
+    el.setAttribute("aria-pressed", Number(el.dataset.select) === index);
+  });
+  for (const panel of ["#source", "#view"]) {
+    const parent = $(panel),
+      item = parent.querySelector("[aria-pressed=true]");
+    if (!item || item === from) continue;
+    const r = item.getBoundingClientRect(),
+      box = parent.getBoundingClientRect();
+    if (r.top < box.top || r.bottom > box.bottom)
+      parent.scrollTop += r.top - box.top - 16;
+  }
+  if (from?.closest("#source") && matchMedia("(max-width: 860px)").matches)
+    $("#guide").scrollIntoView({ block: "start" });
+}
+function render() {
+  $("h1").textContent = guide.title;
+  document.title = guide.title + " · Folio";
+  renderSource();
+  renderView();
+  select(index);
+  if (index === 0 && !guide.ideas[0].date) $("#source").scrollTop = 0;
+}
+function dialog(title, body, submit, handler) {
+  modal.innerHTML = `<form><div class="modalhead"><h2 id="dialogTitle">${esc(title)}</h2><button type="button" data-do="close" aria-label="Close">${icon("close")}</button></div>
+    ${body}<div class="error" role="alert"></div>
+    ${submit ? `<div class="formactions"><button type="button" data-do="close">Cancel</button><button class="primary" type="submit">${submit}</button></div>` : ""}</form>`;
+  modal.querySelector("form").onsubmit = async (e) => {
+    e.preventDefault();
+    if (!handler) return;
+    const form = e.target;
+    try {
+      await handler(Object.fromEntries(new FormData(form)), form);
+    } catch (err) {
+      form.querySelector(".error").textContent = err.message;
+    }
+  };
+  modal.showModal();
+}
+const titleField = (t) =>
+  `<label>Lesson title<input name="title" maxlength="100" placeholder="Optional" value="${esc(t)}"></label>`;
+function compose(editing) {
+  dialog(
+    editing ? "Edit original lesson" : "New lesson",
+    `
+    ${titleField(editing ? guide.title : "")}
+    <label>Lesson text<textarea name="lesson" required maxlength="24000" rows="9" placeholder="Paste your lesson here…">${editing ? esc(guide.source) : ""}</textarea></label>
+    <div class="fileline"><label class="file">Import .txt<input type="file" accept=".txt,.md,text/plain"></label><span id="count"></span></div>
+    ${aiEnabled ? `<label class="ai"><input type="checkbox" name="ai"> Use AI to rewrite key points</label><small>When selected, key passages are sent to OpenAI.</small>` : ""}
+    ${
+      editing
+        ? "<small>Regenerating creates a new guide. The previous version stays in My guides.</small>"
+        : `<div class="examples">Try an example${examples.map(([name], i) => `<button type="button" data-example="${i}">${esc(name)}</button>`).join("")}</div>`
+    }
+  `,
+    "Generate guide",
+    async ({ title, lesson, ai }, form) => {
+      let g = createGuide(title, lesson),
+        fallback = false;
+      if (ai) {
+        const submit = form.querySelector("[type=submit]");
+        submit.disabled = true;
+        submit.textContent = "Generating…";
+        try {
+          const res = await fetch("/api/guide", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              passages: g.ideas.map((x) => g.source.slice(x.start, x.end)),
+            }),
+            signal: AbortSignal.timeout(30000),
+          });
+          if (!res.ok) throw Error();
+          g = Engine.applyAI(g, (await res.json()).items);
+        } catch {
+          if (!form.isConnected || !modal.open) return;
+          fallback = true;
+        }
+        if (!form.isConnected || !modal.open) return;
+      }
+      openGuide(g);
+      if (fallback) toast("AI unavailable. Generated a local guide instead.");
+    },
+  );
+  const area = modal.querySelector("textarea");
+  area.oninput = () =>
+    ($("#count").textContent =
+      area.value.length.toLocaleString() + " / 24,000");
+  area.oninput();
+  modal.querySelector("[type=file]").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 96000)
+      return toast("Choose a file under 24,000 characters.");
+    const text = await file.text();
+    if (text.length > 24000)
+      return toast("Choose a file under 24,000 characters.");
+    area.value = text;
+    area.oninput();
+  };
+}
+function editIdea() {
+  const x = guide.ideas[index];
+  dialog(
+    "Edit study guide",
+    `<label>Label<input name="name" required maxlength="48" value="${esc(x.name)}"></label>
+    <label>Explanation<textarea rows="4" name="note" required>${esc(x.note)}</textarea></label>
+    <small>Original passage</small><blockquote>${esc(guide.source.slice(x.start, x.end))}</blockquote>`,
+    "Save changes",
+    ({ name, note }) => {
+      if (!name.trim() || !note.trim())
+        throw Error("Fill in the label and explanation.");
+      undo = { index, idea: x };
+      guide.ideas[index] = {
+        ...x,
+        name: name.trim(),
+        note: note.trim(),
+        edited: true,
+      };
+      modal.close();
+      save();
+      renderView();
+      select(index);
+      toast("Study guide updated");
+    },
+  );
+}
+function practice(
+  queue = guide.ideas.map((_, i) => i),
+  missed = [],
+  pos = 0,
+  reveal = false,
+) {
+  if (pos === queue.length) {
+    dialog(
+      "Round complete",
+      `<p>You remembered ${queue.length - missed.length} of ${queue.length} ideas.</p>`,
+      missed.length ? "Retry missed cards" : "Practice again",
+      () => practice(missed.length ? missed : queue),
+    );
+    return;
+  }
+  const idea = guide.ideas[queue[pos]];
+  dialog(
+    "Practice",
+    `<small>Card ${pos + 1} of ${queue.length}</small>
+    <div class="card" ${tint(queue[pos])}><small>Explain in your own words</small><h3>${esc(idea.name)}</h3>
+    ${reveal ? `<p>${esc(idea.note)}</p><details><summary>Check original passage</summary><blockquote>${esc(guide.source.slice(idea.start, idea.end))}</blockquote></details>` : ""}</div>
+    ${reveal ? `<div class="formactions"><button class="outline" type="button" id="retry">Study again</button><button class="primary" type="button" id="knew">${icon("check")}Got it</button></div>` : ""}`,
+    reveal ? null : "Reveal answer",
+    () => practice(queue, missed, pos, true),
+  );
+  if (reveal) {
+    $("#retry").onclick = () =>
+      practice(queue, [...missed, queue[pos]], pos + 1);
+    $("#knew").onclick = () => practice(queue, missed, pos + 1);
+  }
+}
+function exportGuide() {
+  dialog(
+    "Export guide",
+    `<div class="list"><button type="button" data-do="print">${icon("print")} Print or save as PDF</button>
+    <button type="button" data-do="text">${icon("download")} Download text file</button></div>`,
+  );
+}
+function download() {
+  const content = [
+    guide.title,
+    ...guide.ideas.map(
+      (x, i) =>
+        `${i + 1}. ${x.name}${x.edited ? " (edited)" : ""}\n${x.note}\nOriginal passage — ${guide.source.slice(x.start, x.end)}`,
+    ),
+    "Original lesson",
+    guide.source,
+  ].join("\n\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([content], { type: "text/plain;charset=utf-8" }),
+  );
+  a.download = guide.title.replace(/[^\p{L}\p{N} -]/gu, "_") + ".txt";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  modal.close();
+}
+function expand() {
+  const on = document.body.classList.toggle("expanded");
+  const btn = $("[data-do=expand]");
+  btn.innerHTML = icon(on ? "close" : "expand");
+  btn.title = on ? "Exit expanded view" : "Expand guide";
+  btn.setAttribute("aria-label", btn.title);
+}
+const actions = {
+  new: () => compose(false),
+  source: () => compose(true),
+  edit: editIdea,
+  close: () => modal.close(),
+  prev: () => select(index - 1),
+  next: () => select(index + 1),
+  rename: () =>
+    dialog(
+      "Rename guide",
+      titleField(guide.title),
+      "Save changes",
+      ({ title }) => {
+        if (!title.trim()) throw Error("Enter a title.");
+        guide.title = title.trim();
+        modal.close();
+        save();
+        render();
+      },
+    ),
+  library: () =>
+    dialog(
+      "My guides",
+      `<div class="list">${library.map((g, i) => `<button type="button" data-guide="${i}">${icon("book")}<span>${esc(g.title)}<small>${g.ideas.length} ideas · ${esc(g.source.slice(0, 56))}…</small></span>${g === guide ? icon("check") : ""}</button>`).join("")}</div><button class="primary" type="button" data-do="new">New lesson</button>`,
+    ),
+  undo: () => {
+    guide.ideas[undo.index] = undo.idea;
+    index = undo.index;
+    undo = null;
+    save();
+    renderView();
+    select(index);
+    toast("Edit undone");
+  },
+  practice: () => practice(),
+  export: exportGuide,
+  text: download,
+  print: () => {
+    modal.close();
+    const old = tab;
+    tab = "summary";
+    renderView();
+    select(index);
+    window.print();
+    tab = old;
+    renderView();
+    select(index);
+  },
+  expand,
+};
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("button,[data-select]");
+  if (!el) return;
+  const d = el.dataset;
+  if (d.do) actions[d.do]();
+  else if (d.tab) {
+    tab = d.tab;
+    renderView();
+    select(index);
+    $("#tabs [aria-pressed=true]").focus({ preventScroll: true });
+  } else if (d.select !== undefined) select(Number(d.select), el);
+  else if (d.guide !== undefined) openGuide(library[d.guide]);
+  else if (d.example !== undefined) {
+    const [title, source] = examples[d.example];
+    modal.querySelector("[name=title]").value = title;
+    modal.querySelector("textarea").value = source;
+    modal.querySelector("textarea").oninput();
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if (modal.open) return;
+  if (e.key === "Escape" && document.body.classList.contains("expanded"))
+    expand();
+  if (["Enter", " "].includes(e.key) && e.target.matches("#source span")) {
+    e.preventDefault();
+    e.target.click();
+  }
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft")
+    select(index + (e.key === "ArrowRight" ? 1 : -1));
+});
+if (
+  location.protocol.startsWith("http") &&
+  ["localhost", "127.0.0.1"].includes(location.hostname)
+)
+  fetch("/api/config")
+    .then((r) => r.json())
+    .then((config) => (aiEnabled = config.enabled))
+    .catch(() => {});
+save();
+render();

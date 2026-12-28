@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Folio · Visual study guides</title>
+    <link rel="icon" href="assets/folio.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="engine.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <nav class="wrap">
+        <div class="brand"><img src="assets/folio.svg" alt="" />Folio</div>
+        <div class="actions">
+          <button data-do="library"><i data-icon="books"></i> My guides</button>
+          <button class="primary" data-do="new">
+            <i data-icon="plus"></i> New lesson
+          </button>
+        </div>
+      </nav>
+    </header>
+    <main class="wrap">
+      <div class="titlebar">
+        <div class="title">
+          <h1></h1>
+          <button
+            data-do="rename"
+            aria-label="Rename guide"
+            title="Rename guide"
+          >
+            <i data-icon="pen"></i>
+          </button>
+        </div>
+        <div class="actions">
+          <button class="outline" data-do="practice">
+            <i data-icon="cards"></i> Practice
+          </button>
+          <button class="outline" data-do="export">
+            <i data-icon="download"></i> Export <i data-icon="down"></i>
+          </button>
+        </div>
+      </div>
+      <div class="workspace">
+        <section id="lesson" class="panel">
+          <div class="panelhead">
+            <h2><i data-icon="book"></i>Original lesson</h2>
+            <button data-do="source"><i data-icon="pen"></i>Edit</button>
+          </div>
+          <div id="source"></div>
+          <div id="meta"></div>
+        </section>
+        <section id="guide" class="panel">
+          <div class="panelhead">
+            <h2><i data-icon="spark"></i>Study guide</h2>
+            <div id="tabs" role="group" aria-label="Guide format"></div>
+            <button
+              data-do="expand"
+              aria-label="Expand guide"
+              title="Expand guide"
+            >
+              <i data-icon="expand"></i>
+            </button>
+          </div>
+          <div id="view"></div>
+          <div id="details"></div>
+        </section>
+      </div>
+      <footer>
+        <span id="status"></span
+        ><span
+          ><i data-icon="link"></i> Select a highlighted term or guide item to
+          see the connection.</span
+        >
+      </footer>
+    </main>
+    <dialog aria-labelledby="dialogTitle"></dialog>
+    <div role="status" id="toast" hidden></div>
+  </body>
+</html>
