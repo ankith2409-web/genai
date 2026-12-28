@@ -3,7 +3,10 @@ const models = new Map();
 async function load(modelId) {
   const { AutoTokenizer, AutoModelForSequenceClassification } = await import("@huggingface/transformers");
   const tokenizer = await AutoTokenizer.from_pretrained(modelId);
-  const model = await AutoModelForSequenceClassification.from_pretrained(modelId, { dtype: "q8" });
+  const model = await AutoModelForSequenceClassification.from_pretrained(modelId, {
+    dtype: "q8",
+    session_options: { intraOpNumThreads: 1, interOpNumThreads: 1, enableCpuMemArena: false },
+  });
   return { tokenizer, model };
 }
 

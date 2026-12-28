@@ -284,7 +284,7 @@ function compose(editing) {
     ${titleField(editing ? guide.title : "")}
     <label>Lesson text<textarea name="lesson" required maxlength="24000" rows="9" placeholder="Paste your lesson here…">${editing ? esc(guide.source) : ""}</textarea></label>
     <div class="fileline"><label class="file">Import .txt<input type="file" accept=".txt,.md,text/plain"></label><span id="count"></span></div>
-    ${aiEnabled ? `<label class="ai"><input type="checkbox" name="ai"> Generate with AI and check against the lesson</label><small>AI mode sends the lesson to the configured generation provider.</small>${accessRequired ? '<label>AI access code<input name="access" type="password" autocomplete="off"></label>' : ""}` : ""}
+    ${aiEnabled ? `<label class="ai"><input type="checkbox" name="ai" checked> Generate with AI and check against the lesson</label><small>AI mode sends the lesson to the configured generation provider.</small>${accessRequired ? `<label>AI access code<input name="access" type="password" autocomplete="off" value="${esc(sessionStorage.getItem("folio.access") || "")}"></label>` : ""}` : location.hostname === "folio-study-guide.onrender.com" ? '<small>For hosted AI and audio, <a href="https://folio-study-guide-ai.onrender.com">open Folio AI</a>.</small>' : ""}
     ${
       editing
         ? "<small>Regenerating creates a new guide. The previous version stays in My guides.</small>"
@@ -293,8 +293,7 @@ function compose(editing) {
   `,
     "Generate guide",
     async ({ title, lesson, ai, access }, form) => {
-      let g = createGuide(title, lesson),
-        fallback = false;
+      let g = createGuide(title, lesson);
       if (ai) {
         const submit = form.querySelector("[type=submit]");
         submit.disabled = true;
@@ -306,17 +305,21 @@ function compose(editing) {
             body: JSON.stringify({ text: lesson }),
             signal: AbortSignal.timeout(115000),
           });
-          if (!res.ok) throw Error();
+          if (res.status === 401) throw Error("Enter the Folio AI access code and try again.");
+          if (res.status === 429) throw Error("Folio AI is busy. Try again in a moment.");
+          if (!res.ok) throw Error("AI generation failed. Retry, or turn off AI to generate locally.");
           const { items } = await res.json();
           g = { title: g.title, source: lesson, ideas: items, ai: true };
-        } catch {
+          if (access) sessionStorage.setItem("folio.access", access);
+        } catch (error) {
           if (!form.isConnected || !modal.open) return;
-          fallback = true;
+          submit.disabled = false;
+          submit.textContent = "Generate guide";
+          throw Error(error.name === "TimeoutError" ? "AI generation timed out. Try again." : error.message);
         }
         if (!form.isConnected || !modal.open) return;
       }
       openGuide(g);
-      if (fallback) toast("AI unavailable. Generated a local guide instead.");
     },
   );
   const area = modal.querySelector("textarea");
@@ -438,7 +441,7 @@ function listen() {
   const text = idea.name + ". " + idea.note;
   if (!speechEnabled || text.length > 800) return speakLocally(text);
   dialog("Listen to this idea", `<p>Generate audio through the configured speech provider.</p>
-    ${accessRequired ? '<label>AI access code<input name="access" type="password" required autocomplete="off"></label>' : ""}`, "Generate audio", async ({access}, form) => {
+    ${accessRequired ? `<label>AI access code<input name="access" type="password" required autocomplete="off" value="${esc(sessionStorage.getItem("folio.access") || "")}"></label>` : ""}`, "Generate audio", async ({access}, form) => {
     const button = form.querySelector('[type="submit"]');
     button.disabled = true;
     try {
@@ -446,9 +449,15 @@ function listen() {
         method: "POST", headers: { "Content-Type": "application/json", "X-Folio-Access": access || "" },
         body: JSON.stringify({ text }), signal: AbortSignal.timeout(25000),
       });
+      if (response.status === 401) {
+        form.querySelector(".error").textContent = "Enter the Folio AI access code and try again.";
+        button.disabled = false;
+        return;
+      }
       if (!response.ok) throw new Error();
       const blob = await response.blob();
       if (!form.isConnected || !modal.open) return;
+      if (access) sessionStorage.setItem("folio.access", access);
       narrationUrl = URL.createObjectURL(blob);
       narration = new Audio(narrationUrl);
       narration.controls = true;
